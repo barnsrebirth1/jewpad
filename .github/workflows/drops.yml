@@ -10,6 +10,10 @@ on:
         description: "Test only: any token CA to list its holders (nothing is sent)"
         required: false
         default: ""
+      check_key:
+        description: "Just check WALLET_SECRET is the fee wallet's key"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -33,10 +37,13 @@ jobs:
         working-directory: bot
         env:
           WALLET_SECRET: ${{ inputs.test_mint == '' && secrets.WALLET_SECRET || '' }}
+          FEE_WALLET: "79oMNb2qzZtH2KajPbA42w1t4LsSSenFAbAbtE2nPA7g"
           JEWPAD_MINT: ${{ inputs.test_mint != '' && inputs.test_mint || vars.JEWPAD_MINT }}
           DRY_RUN: ${{ inputs.test_mint != '' && '1' || '0' }}
           EXCLUDE: ${{ vars.EXCLUDE }}
           RPC_URL: ${{ vars.RPC_URL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "$DRY_RUN" = "1" ]; then node drops.js --once; else node drops.js --minutes 58; fi
+          if [ "${{ inputs.check_key }}" = "true" ]; then node drops.js --check
+          elif [ "$DRY_RUN" = "1" ]; then node drops.js --once
+          else node drops.js --minutes 58; fi

@@ -198,6 +198,9 @@ async function round() {
 }
 
 async function main() {
+  const expect = env("FEE_WALLET");
+  if (wallet && expect && wallet.publicKey.toBase58() !== expect) { log(`WALLET_SECRET is the key for ${wallet.publicKey.toBase58()}, not the fee wallet ${expect}. Paste the fee wallet's key.`); process.exit(1); }
+  if (process.argv.includes("--check")) { log(wallet ? `Key OK: WALLET_SECRET matches the fee wallet ${wallet.publicKey.toBase58()}` : "WALLET_SECRET isn't set."); if (!wallet) process.exit(1); return; }
   if (!MINT) { log("JEWPAD_MINT isn't set yet, nothing to do."); return; }
   if (!wallet && !DRY_RUN) { log("WALLET_SECRET isn't set yet, nothing to do."); return; }
   await setup();
