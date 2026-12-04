@@ -221,7 +221,16 @@ async function round() {
 async function main() {
   const expect = env("FEE_WALLET");
   if (wallet && expect && wallet.publicKey.toBase58() !== expect) { log(`WALLET_SECRET is the key for ${wallet.publicKey.toBase58()}, not the fee wallet ${expect}. Paste the fee wallet's key.`); process.exit(1); }
-  if (process.argv.includes("--check")) { log(wallet ? `Key OK: WALLET_SECRET matches the fee wallet ${wallet.publicKey.toBase58()}` : "WALLET_SECRET isn't set."); if (!wallet) process.exit(1); return; }
+  if (process.argv.includes("--check")) {
+    if (!wallet) { log("WALLET_SECRET isn't set."); process.exit(1); }
+    log(`Key OK: WALLET_SECRET matches the fee wallet ${wallet.publicKey.toBase58()}`);
+    // ask PumpPortal for a creator-fee claim transaction, but don't send it
+    const r = await fetch(env("PUMPPORTAL_URL", "https://pumpportal.fun/api/trade-local"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ publicKey: wallet.publicKey.toBase58(), action: "collectCreatorFee", priorityFee: 0.00005, pool: "pump" }) });
+    if (r.status === 200) { const tx = VersionedTransaction.deserialize(new Uint8Array(await r.arrayBuffer())); log(`Claim call OK: PumpPortal built a creator-fee claim (${tx.message.compiledInstructions.length} instructions). Not sent.`); }
+    else log(`Claim call answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    log("SOL balance:", (await conn.getBalance(wallet.publicKey)) / LAMPORTS_PER_SOL);
+    return;
+  }
   if (!MINT) { log("JEWPAD_MINT isn't set yet, nothing to do."); return; }
   if (!wallet && !DRY_RUN) { log("WALLET_SECRET isn't set yet, nothing to do."); return; }
   await setup();
