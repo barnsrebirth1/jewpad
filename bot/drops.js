@@ -1,13 +1,12 @@
-// JewPad holder drops.
-// Every INTERVAL_MIN minutes: take the SOL that launch fees sent to the fee wallet,
-// buy $JEWPAD with it, burn half, and send the other half to $JEWPAD holders
-// (pro rata, wallets holding at least MIN_HOLD_PCT of supply).
+// JewPad holder payouts. Every INTERVAL_MIN minutes:
+// 1. Launch fees sitting in the fee wallet buy $JEWPAD, and 100% of it is burned.
+// 2. $JEWPAD's pump.fun creator fees are claimed and paid out in SOL to holders
+//    of at least MIN_HOLD_PCT of supply, split by bag size. The dev keeps none.
+// The fee wallet must be $JEWPAD's creator (or its creator-fee recipient).
 import {
-  Connection, Keypair, PublicKey, VersionedTransaction, Transaction, ComputeBudgetProgram, LAMPORTS_PER_SOL,
+  Connection, Keypair, PublicKey, VersionedTransaction, Transaction, ComputeBudgetProgram, LAMPORTS_PER_SOL, SystemProgram,
 } from "@solana/web3.js";
-import {
-  createBurnCheckedInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID,
-} from "@solana/spl-token";
+import { createBurnCheckedInstruction, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import bs58 from "bs58";
 
 const env = (k, d) => (process.env[k] ?? "").trim() || d;
@@ -16,15 +15,15 @@ const RPC = env("RPC_URL", "https://api.mainnet-beta.solana.com");
 const HOLDER_RPCS = [...new Set([RPC, "https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com", "https://solana.drpc.org"])];
 const MINT = env("JEWPAD_MINT");
 const MIN_HOLD_PCT = +env("MIN_HOLD_PCT", "0.2");      // % of supply to qualify
-const BURN_SHARE = +env("BURN_SHARE", "0.5");          // share of each buy that gets burned
 const RESERVE_SOL = +env("RESERVE_SOL", "0.02");       // always left in the wallet for fees
 const MIN_RUN_SOL = +env("MIN_RUN_SOL", "0.01");       // below this, wait for the next round
 const INTERVAL_MIN = +env("INTERVAL_MIN", "10");
-const DRIP_DAYS = +env("DRIP_DAYS", "30");             // each round drips 1/(rounds in DRIP_DAYS) of the reserve, so it never runs dry
+const MIN_PAYOUT_SOL = +env("MIN_PAYOUT_SOL", "0.002"); // smaller claims roll into the next round
 const DRY_RUN = env("DRY_RUN", "0") === "1";
 const EXCLUDE = new Set(env("EXCLUDE", "").split(",").map((s) => s.trim()).filter(Boolean));
 const SB_URL = env("SUPABASE_URL"), SB_KEY = env("SUPABASE_SERVICE_KEY");
-const PER_TX = 10;
+const PER_TX = 18;
+const RENT_MIN = 890880; // lamports an empty account needs before it can receive SOL
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,7 +46,7 @@ async function setup() {
   if (!info) throw new Error("Mint not found: " + MINT);
   tokenProgram = info.owner;
   decimals = (await conn.getTokenSupply(mint)).value.decimals;
-  log(`JewPad drops ready. Mint ${MINT}, token program ${tokenProgram.toBase58().slice(0, 6)}, every ${INTERVAL_MIN} min, burn ${BURN_SHARE * 100}%, min hold ${MIN_HOLD_PCT}%${DRY_RUN ? ", DRY RUN" : ""}`);
+  log(`JewPad drops ready. Mint ${MINT}, token program ${tokenProgram.toBase58().slice(0, 6)}, every ${INTERVAL_MIN} min, launch fees 100% burned, creator fees to holders with ${MIN_HOLD_PCT}%${DRY_RUN ? ", DRY RUN" : ""}`);
   if (wallet) log("Fee wallet:", wallet.publicKey.toBase58());
 }
 
@@ -76,6 +75,17 @@ async function buyJewpad(sol) {
     body: JSON.stringify({ publicKey: wallet.publicKey.toBase58(), action: "buy", mint: MINT, amount: +sol.toFixed(6), denominatedInSol: "true", slippage: 15, priorityFee: 0.00005, pool: "auto" }),
   });
   if (r.status !== 200) throw new Error("PumpPortal buy failed: " + r.status + " " + (await r.text()).slice(0, 200));
+  const tx = VersionedTransaction.deserialize(new Uint8Array(await r.arrayBuffer()));
+  tx.sign([wallet]);
+  return sendAndConfirm(tx);
+}
+
+async function claimCreatorFees() {
+  const r = await fetch(env("PUMPPORTAL_URL", "https://pumpportal.fun/api/trade-local"), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ publicKey: wallet.publicKey.toBase58(), action: "collectCreatorFee", priorityFee: 0.00005, pool: "pump" }),
+  });
+  if (r.status !== 200) throw new Error("Creator fee claim failed: " + r.status + " " + (await r.text()).slice(0, 200));
   const tx = VersionedTransaction.deserialize(new Uint8Array(await r.arrayBuffer()));
   tx.sign([wallet]);
   return sendAndConfirm(tx);
@@ -128,8 +138,8 @@ async function recordGithub(row) {
     try {
       const cur = await fetch(url + "?ref=stats", { headers: h });
       const j = cur.ok ? await cur.json() : null;
-      const data = j ? JSON.parse(Buffer.from(j.content, "base64").toString()) : { totals: { spent_sol: 0, burned: 0, dropped: 0, rounds: 0 }, recent: [] };
-      data.totals.spent_sol += row.spent_sol; data.totals.burned += row.burned; data.totals.dropped += row.dropped; data.totals.rounds += 1;
+      const data = j ? JSON.parse(Buffer.from(j.content, "base64").toString()) : { totals: {}, recent: [] };
+      const tt = data.totals; ["burn_sol", "burned", "paid_sol"].forEach((k) => { tt[k] = (tt[k] || 0) + (row[k] || 0); }); tt.rounds = (tt.rounds || 0) + 1;
       data.recent = [{ t: new Date().toISOString(), ...row }, ...data.recent].slice(0, 200);
       const put = await fetch(url, { method: "PUT", headers: h, body: JSON.stringify({ message: "Drop stats", branch: "stats", sha: j?.sha, content: Buffer.from(JSON.stringify(data)).toString("base64") }) });
       if (put.ok) return;
@@ -156,51 +166,56 @@ async function round() {
     shares.slice(0, 10).forEach((h) => log(`  ${h.owner} holds ${Number(h.amount) / 10 ** decimals} would get ${Number(h.share) / 10 ** decimals}`));
     return;
   }
-  const bal = (await conn.getBalance(wallet.publicKey)) / LAMPORTS_PER_SOL;
-  const spend = bal - RESERVE_SOL;
-  const before = (await myTokenBalance()).amount;          // $JEWPAD already in the wallet = the drop reserve
-  const drip = DRIP_DAYS > 0 ? before / BigInt(Math.round(DRIP_DAYS * 24 * 60 / INTERVAL_MIN)) : 0n;
+  const lamports = () => conn.getBalance(wallet.publicKey);
   const sigs = [];
-  let bought = 0n;
-  if (spend >= MIN_RUN_SOL) {
-    log(`Buying $JEWPAD with ${spend.toFixed(4)} SOL of launch fees`);
-    if (DRY_RUN) { log("DRY RUN: skipping buy, burn and drop."); return; }
-    sigs.push(await buyJewpad(spend));
-    await sleep(2000);
-    bought = (await myTokenBalance()).amount - before;
-    if (bought < 0n) bought = 0n;
-  }
-  if (bought === 0n && drip === 0n) { log("No launch fees and no reserve to drip this round."); return; }
-  if (DRY_RUN) { log("DRY RUN: would drip", Number(drip) / 10 ** decimals); return; }
-  const { ata } = await myTokenBalance();
-
-  const s = await snapshot();
-  let toBurn = (bought * BigInt(Math.round(BURN_SHARE * 1000))) / 1000n;
-  const fromLaunches = bought - toBurn;
-  let toDrop = fromLaunches + drip;
-  if (!s.holders.length) { toBurn += fromLaunches; toDrop = 0n; }
-  const { shares } = toDrop > 0n ? split(toDrop, s.holders) : { shares: [] };   // rounding dust stays in the reserve
-
   const cu = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 20000 });
   const bh = async () => (await conn.getLatestBlockhash()).blockhash;
-
-  if (toBurn > 0n) {
-    const tx = new Transaction({ feePayer: wallet.publicKey, recentBlockhash: await bh() })
-      .add(cu, createBurnCheckedInstruction(ata, mint, wallet.publicKey, toBurn, decimals, [], tokenProgram));
-    tx.sign(wallet); sigs.push(await sendAndConfirm(tx));
-  }
-  let sent = 0, sentAmt = 0n;
-  for (let i = 0; i < shares.length; i += PER_TX) {
-    const batch = shares.slice(i, i + PER_TX);
-    const tx = new Transaction({ feePayer: wallet.publicKey, recentBlockhash: await bh() }).add(cu);
-    batch.forEach((h) => tx.add(createTransferCheckedInstruction(ata, mint, h.dest, wallet.publicKey, h.share, decimals, [], tokenProgram)));
-    tx.sign(wallet);
-    try { sigs.push(await sendAndConfirm(tx)); sent += batch.length; sentAmt += batch.reduce((a, h) => a + h.share, 0n); }
-    catch (e) { log("Drop batch failed, tokens stay in the wallet for next round:", e.message); }
-  }
   const f = (n) => Number(n) / 10 ** decimals;
-  log(`Done. Launch fees ${spend >= MIN_RUN_SOL ? spend.toFixed(4) : 0} SOL. Burned ${f(toBurn)}. Dripped ${f(drip)} from the reserve. Sent ${f(sentAmt)} to ${sent} holders.`);
-  await record({ spent_sol: spend >= MIN_RUN_SOL ? +spend.toFixed(6) : 0, burned: f(toBurn), dripped: f(drip), dropped: f(sentAmt), holders: sent, sigs });
+
+  // 1. launch fees -> buy $JEWPAD -> burn all of it
+  const spend = (await lamports()) / LAMPORTS_PER_SOL - RESERVE_SOL;
+  let burned = 0n, burnSol = 0;
+  if (spend >= MIN_RUN_SOL) {
+    log(`Buying $JEWPAD with ${spend.toFixed(4)} SOL of launch fees to burn`);
+    if (!DRY_RUN) {
+      const before = (await myTokenBalance()).amount;
+      sigs.push(await buyJewpad(spend)); await sleep(2000);
+      const { ata, amount } = await myTokenBalance();
+      burned = amount > before ? amount - before : 0n;
+      if (burned > 0n) {
+        const tx = new Transaction({ feePayer: wallet.publicKey, recentBlockhash: await bh() })
+          .add(cu, createBurnCheckedInstruction(ata, mint, wallet.publicKey, burned, decimals, [], tokenProgram));
+        tx.sign(wallet); sigs.push(await sendAndConfirm(tx)); burnSol = spend;
+      }
+    }
+  }
+
+  // 2. creator fees -> SOL to holders
+  const before = await lamports();
+  if (DRY_RUN) { log("DRY RUN: skipping creator fee claim and payouts."); return; }
+  try { sigs.push(await claimCreatorFees()); await sleep(1500); } catch (e) { log(e.message); }
+  const claimed = (await lamports()) - before;
+  let paid = 0, sent = 0;
+  const s = await snapshot();
+  const batches = Math.ceil(s.holders.length / PER_TX);
+  const pot = claimed - batches * 15000;                    // leave enough for the payout transactions
+  if (pot >= MIN_PAYOUT_SOL * LAMPORTS_PER_SOL && s.holders.length) {
+    let { shares } = split(BigInt(pot), s.holders);
+    const infos = [];
+    for (let i = 0; i < shares.length; i += 100) infos.push(...await conn.getMultipleAccountsInfo(shares.slice(i, i + 100).map((h) => new PublicKey(h.owner))));
+    shares = shares.filter((h, i) => h.share >= 5000n && ((infos[i]?.lamports || 0) + Number(h.share) >= RENT_MIN));
+    for (let i = 0; i < shares.length; i += PER_TX) {
+      const batch = shares.slice(i, i + PER_TX);
+      const tx = new Transaction({ feePayer: wallet.publicKey, recentBlockhash: await bh() }).add(cu);
+      batch.forEach((h) => tx.add(SystemProgram.transfer({ fromPubkey: wallet.publicKey, toPubkey: new PublicKey(h.owner), lamports: h.share })));
+      tx.sign(wallet);
+      try { sigs.push(await sendAndConfirm(tx)); sent += batch.length; paid += batch.reduce((a, h) => a + Number(h.share), 0); }
+      catch (e) { log("Payout batch failed, that SOL rolls into the next round:", e.message); }
+    }
+  } else log(`Creator fees this round: ${(claimed / LAMPORTS_PER_SOL).toFixed(5)} SOL, rolling into the next round.`);
+
+  log(`Done. Burned ${f(burned)} $JEWPAD. Paid ${(paid / LAMPORTS_PER_SOL).toFixed(5)} SOL to ${sent} holders.`);
+  if (burned > 0n || paid > 0) await record({ burn_sol: +burnSol.toFixed(6), burned: f(burned), paid_sol: +(paid / LAMPORTS_PER_SOL).toFixed(6), holders: sent, sigs });
 }
 
 async function main() {

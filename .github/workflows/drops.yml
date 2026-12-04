@@ -41,7 +41,6 @@ jobs:
           JEWPAD_MINT: ${{ inputs.test_mint != '' && inputs.test_mint || vars.JEWPAD_MINT }}
           DRY_RUN: ${{ inputs.test_mint != '' && '1' || '0' }}
           EXCLUDE: ${{ vars.EXCLUDE }}
-          DRIP_DAYS: ${{ vars.DRIP_DAYS }}
           RPC_URL: ${{ vars.RPC_URL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -4,13 +4,10 @@ Runs on GitHub Actions (`.github/workflows/drops.yml`), free because the repo is
 
 Every 10 minutes (at :00, :10, :20 ...) it:
 
-1. Drips a slice of the drop reserve (the $JEWPAD sitting in the fee wallet) to holders, even if nobody launched. By default each round sends 1/4320 of the reserve (`DRIP_DAYS` = 30), so it shrinks slowly and never runs dry.
-2. Takes the SOL that JewPad launch fees sent to the fee wallet (keeping 0.02 SOL for fees) and buys $JEWPAD with it.
-3. Burns half of what it bought, and adds the other half to this round's drop.
-4. Sends the drop to every wallet holding at least 0.2% of the $JEWPAD supply, split by how much each holds.
+1. Takes the SOL that JewPad launch fees sent to the fee wallet (keeping 0.02 SOL for fees), buys $JEWPAD with it and burns 100% of it.
+2. Claims $JEWPAD's pump.fun creator fees and pays them out in SOL to every wallet holding at least 0.2% of the supply, split by how much each holds. The dev keeps none.
 
-To fill the reserve, send $JEWPAD to the fee wallet. Top it up any time.
-
+For step 2 the fee wallet has to be $JEWPAD's creator: launch $JEWPAD from the fee wallet as a normal creator-fee coin (not Holder Rewards).
 Pools, bonding curves and the fee wallet are skipped automatically. If the pot is under 0.01 SOL it waits for the next round.
 Drop history is saved to `drops.json` on the `stats` branch, which the site reads.
 

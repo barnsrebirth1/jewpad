@@ -292,15 +292,15 @@ details[open] summary { margin-bottom: 12px; }
     <section class="view" id="v-board">
       <div class="hero2">
         <div class="pitch">
-          <div><h1>The Israeli stock launchpad on Solana</h1><p>Launch a meme coin in 30 seconds. Link it to any Israeli stock. $JEWPAD holders get paid every 10 minutes, and every launch makes the drop bigger.</p></div>
-          <div class="row2"><a class="btn pri" href="#create">Create coin</a><a class="dropPill" href="#about">Next $JEWPAD drop in <b id="heroNext">10:00</b></a></div>
+          <div><h1>The Israeli stock launchpad on Solana</h1><p>Launch a meme coin in 30 seconds. Link it to any Israeli stock. Every launch burns $JEWPAD, and $JEWPAD holders get paid SOL every 10 minutes.</p></div>
+          <div class="row2"><a class="btn pri" href="#create">Create coin</a><a class="dropPill" href="#about">Next holder payout in <b id="heroNext">10:00</b></a></div>
         </div>
         <div class="king empty" id="king"><span class="lbl">👑 King of JewPad</span><p class="mut" style="margin:0">No coins yet. The first launch takes the crown.</p><a class="btn" href="#create">Launch the first coin</a></div>
       </div>
       <div class="stats">
         <div class="stat"><span>Coins launched</span><b id="sLaunch">0</b></div>
         <div class="stat"><span>24h volume</span><b id="sVol">$0</b></div>
-        <div class="stat"><span>$JEWPAD sent to holders</span><b id="sDrop">0</b></div>
+        <div class="stat"><span>SOL paid to holders</span><b id="sDrop">0</b></div>
         <div class="stat"><span>$JEWPAD burned</span><b id="sBurn">0</b></div>
       </div>
       <div class="sh"><h2>Trending</h2></div>
@@ -371,15 +371,15 @@ details[open] summary { margin-bottom: 12px; }
     <section class="view" id="v-about">
       <div class="about">
         <div class="fly">
-          <h1>Hold $JEWPAD, get paid by every launch</h1>
-          <p>Every 10 minutes, $JEWPAD is sent straight to holders' wallets from the drop reserve, launches or not. Every launch pays a <span id="feeTxt">0.05</span> SOL fee that buys more $JEWPAD: half is burned for good, and half makes the next drop bigger. On top of that, $JEWPAD is a pump.fun Holder Rewards coin, so holders also get SOL from its trading fees several times an hour.</p>
+          <h1>The dev keeps nothing. Tzedakah, on-chain.</h1>
+          <p>Every $JEWPAD trade earns creator fees. All of them go to holders: every 10 minutes they're paid out in SOL to every wallet holding at least 0.2% of the supply, split by bag size. And every launch on JewPad pays a <span id="feeTxt">0.05</span> SOL fee that buys $JEWPAD and burns all of it.</p>
           <div class="figs">
-            <div class="stat"><span>Next holder drop</span><b id="fNext">10:00</b></div>
-            <div class="stat"><span>Last drop</span><b id="fLast" style="font-size:16px">Waiting for the first launch</b></div>
-            <div class="stat"><span>$JEWPAD sent to holders</span><b id="fDrop">0</b></div>
+            <div class="stat"><span>Next holder payout</span><b id="fNext">10:00</b></div>
+            <div class="stat"><span>Last payout</span><b id="fLast" style="font-size:16px">Starts once $JEWPAD is live</b></div>
+            <div class="stat"><span>SOL paid to holders</span><b id="fDrop">0</b></div>
             <div class="stat"><span>$JEWPAD burned</span><b id="fBurn">0</b></div>
           </div>
-          <p class="mut" style="font-size:13px;margin:0 0 16px">To get drops, hold at least 0.2% of the $JEWPAD supply. Drops are split by how much you hold.</p>
+          <p class="mut" style="font-size:13px;margin:0 0 16px">To get paid, hold at least 0.2% of the $JEWPAD supply. Payouts are split by how much you hold.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" id="buyJp" target="_blank" rel="noopener">Buy $JEWPAD</a><a class="btn" id="feeLink" target="_blank" rel="noopener">See the buyback wallet</a></div>
         </div>
         <h2>How it works</h2>
@@ -387,14 +387,14 @@ details[open] summary { margin-bottom: 12px; }
           <li><b>Make your coin</b><p>Name, ticker, image. Takes a few seconds.</p></li>
           <li><b>Link a stock</b><p>Pick one of ours, type any Israeli ticker, or skip it.</p></li>
           <li><b>Sign once</b><p>Connect Phantom, Solflare or Backpack and approve one transaction.</p></li>
-          <li><b>It's live</b><p>On pump.fun and on the board. Your fee makes the next $JEWPAD drop bigger.</p></li>
+          <li><b>It's live</b><p>On pump.fun and on the board. Your fee buys and burns $JEWPAD.</p></li>
         </ol>
         <h2 style="margin-bottom:12px">Rules</h2>
         <ul class="rules">
           <li>Coins on JewPad are meme coins. They aren't made, endorsed or approved by any company, and they don't represent shares, ownership or any claim on a company.</li>
           <li>Stock charts are shown for reference only, from TradingView.</li>
           <li>Your coin is a normal pump.fun coin. You're its creator and earn its pump.fun creator fees.</li>
-          <li>JewPad fee: <span id="feeTxt2">0.05</span> SOL per launch, shown before you sign. It buys $JEWPAD every 10 minutes: half is burned, half goes to holders with at least 0.2% of supply, on top of the reserve drip.</li>
+          <li>JewPad fee: <span id="feeTxt2">0.05</span> SOL per launch, shown before you sign. All of it buys $JEWPAD and burns it.</li>
           <li>We never hold your funds or see your keys. You sign in your own wallet.</li>
           <li>Memecoins are extremely risky. Most go to zero. Never use money you can't afford to lose.</li>
         </ul>
@@ -557,7 +557,7 @@ $("fBuy").addEventListener("input", cost);
 $("fAgree").onchange = updLaunchBtn;
 function cost() {
   const buy = Math.max(0, +$("fBuy").value || 0), fee = C.FEE_WALLET ? C.FEE_SOL : 0;
-  const rows = [["Dev buy", buy.toFixed(3) + " SOL"], ["PumpPortal fee, 0.5% of dev buy", (buy * .005).toFixed(4) + " SOL"], ["Network and rent, roughly", "0.025 SOL"], ["JewPad fee, buys $JEWPAD for holders", fee ? fee.toFixed(3) + " SOL" : "free in beta"], ["You pay about", (buy * 1.005 + .025 + fee).toFixed(3) + " SOL"]];
+  const rows = [["Dev buy", buy.toFixed(3) + " SOL"], ["PumpPortal fee, 0.5% of dev buy", (buy * .005).toFixed(4) + " SOL"], ["Network and rent, roughly", "0.025 SOL"], ["JewPad fee, buys and burns $JEWPAD", fee ? fee.toFixed(3) + " SOL" : "free in beta"], ["You pay about", (buy * 1.005 + .025 + fee).toFixed(3) + " SOL"]];
   $("cost").innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("");
 }
 function updLaunchBtn() {
@@ -668,7 +668,7 @@ function drawKing() {
 let seenMints = null, dropFeed = [];
 function drawFeed() {
   const ev = rows.map((x) => ({ t: Date.parse(x.created_at), html: `<a href="#coin/${esc(x.mint)}" data-m="${esc(x.mint)}"><i class="dot"></i><b>$${esc(x.symbol)}</b> launched${x.si ? " on " + esc(x.si.label) : ""}, ${age(x.created_at)} ago</a>`, m: x.mint }))
-    .concat(dropFeed.map((d) => ({ t: Date.parse(d.t), html: `<a href="#about"><i class="dot drop"></i><b>${big(+d.dropped)} $JEWPAD</b> dropped to ${d.holders} holders, ${age(d.t)} ago</a>` })))
+    .concat(dropFeed.map((d) => ({ t: Date.parse(d.t), html: `<a href="#about"><i class="dot drop"></i><b>${d.paid_sol > 0 ? (+d.paid_sol).toFixed(3) + " SOL" : big(+d.burned) + " $JEWPAD"}</b> ${d.paid_sol > 0 ? "paid to " + d.holders + " holders" : "burned"}, ${age(d.t)} ago</a>` })))
     .sort((a, b) => b.t - a.t).slice(0, 20);
   const isNew = (e) => e.m && seenMints && !seenMints.has(e.m);
   const items = ev.length ? ev.map((e) => isNew(e) ? e.html.replace("<a ", '<a class="new" ') : e.html).join("") : `<a href="#create"><i class="dot"></i><b>JewPad is live.</b> Launch the first coin and it shows up here.</a>`;
@@ -737,9 +737,9 @@ async function loadDrops() {
     const r = await fetch("https://raw.githubusercontent.com/barnsrebirth1/jewpad/stats/drops.json?t=" + Math.floor(Date.now() / 60000)); if (!r.ok) return;
     const d = await r.json(); if (!d.recent?.length) return;
     dropFeed = d.recent.slice(0, 5); drawFeed();
-    $("sDrop").textContent = $("fDrop").textContent = big(d.totals.dropped); $("fBurn").textContent = $("sBurn").textContent = big(d.totals.burned);
-    const l = d.recent[0], mins = Math.max(1, Math.round((Date.now() - Date.parse(l.t)) / 60000));
-    $("fLast").textContent = `${big(+l.dropped)} $JEWPAD to ${l.holders} holders, ${mins < 60 ? mins + "m" : Math.round(mins / 60) + "h"} ago`;
+    $("sDrop").textContent = $("fDrop").textContent = (d.totals.paid_sol || 0).toFixed(2) + " SOL"; $("fBurn").textContent = $("sBurn").textContent = big(d.totals.burned || 0);
+    const l = d.recent.find((x) => x.paid_sol > 0) || d.recent[0], mins = Math.max(1, Math.round((Date.now() - Date.parse(l.t)) / 60000));
+    $("fLast").textContent = `${(+l.paid_sol || 0).toFixed(3)} SOL to ${l.holders} holders, ${mins < 60 ? mins + "m" : Math.round(mins / 60) + "h"} ago`;
   } catch (e) {}
 }
 tick(); setInterval(tick, 1000); loadDrops(); setInterval(() => !document.hidden && loadDrops(), 60000);
