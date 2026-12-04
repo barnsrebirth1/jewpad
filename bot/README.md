@@ -1,6 +1,8 @@
 # JewPad holder drops bot
 
-Every 10 minutes (at :00, :10, :20 ...) this bot:
+Runs on GitHub Actions (`.github/workflows/drops.yml`), free because the repo is public.
+
+Every 10 minutes (at :00, :10, :20 ...) it:
 
 1. Takes the SOL that JewPad launch fees sent to the fee wallet (keeping 0.02 SOL for fees).
 2. Buys $JEWPAD with it on pump.fun / PumpSwap.
@@ -8,18 +10,14 @@ Every 10 minutes (at :00, :10, :20 ...) this bot:
 4. Sends the other half to every wallet holding at least 0.2% of the $JEWPAD supply, split by how much each holds.
 
 Pools, bonding curves and the fee wallet are skipped automatically. If the pot is under 0.01 SOL it waits for the next round.
+Drop history is saved to `drops.json` on the `stats` branch, which the site reads.
 
-## Railway variables
+## Setup (repo Settings > Secrets and variables > Actions)
 
-| Variable | What to put |
-|---|---|
-| `WALLET_SECRET` | The fee wallet's private key. Paste it yourself in Railway only. |
-| `JEWPAD_MINT` | The $JEWPAD contract address. |
-| `RPC_URL` | A Helius RPC URL (free key at dashboard.helius.dev). Public RPCs block holder lookups. |
-| `SUPABASE_URL` | `https://aghdonrkjvyzkzreyhja.supabase.co` |
-| `SUPABASE_SERVICE_KEY` | Supabase secret key, so the bot can post drop stats to the site. Paste it yourself. |
-| `EXCLUDE` | Optional. Comma-separated wallets that never get drops (your dev wallet). |
+- Secret `WALLET_SECRET`: the fee wallet's private key. Only paste it here.
+- Variable `JEWPAD_MINT`: the $JEWPAD contract address.
+- Variable `EXCLUDE` (optional): comma-separated wallets that never get drops, e.g. the dev wallet.
+- Variable `RPC_URL` (optional): your own RPC if the free ones get slow.
 
-Optional: `MIN_HOLD_PCT` (default 0.2), `BURN_SHARE` (0.5), `INTERVAL_MIN` (10), `DRY_RUN=1` to test without sending anything.
-
-Root directory on Railway: `bot`. Start command: `npm start`.
+Until `JEWPAD_MINT` and `WALLET_SECRET` are set, the hourly run just exits.
+To test holder lookups safely: Actions > Holder drops > Run workflow, and paste any token CA into "Test only".

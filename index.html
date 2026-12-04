@@ -674,11 +674,10 @@ const big = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).
 function tick() { const ms = 600000, left = ms - (Date.now() % ms), t = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`; $("sNext").textContent = $("fNext").textContent = t; }
 async function loadDrops() {
   try {
-    const r = await fetch(SB.u + "/rest/v1/jewpad_drops?select=burned,dropped,holders,created_at&order=created_at.desc&limit=5000", { headers: SB.h }); if (!r.ok) return;
-    const d = await r.json(); if (!d.length) return;
-    const dropped = d.reduce((a, x) => a + (+x.dropped || 0), 0), burned = d.reduce((a, x) => a + (+x.burned || 0), 0);
-    $("sDrop").textContent = $("fDrop").textContent = big(dropped); $("fBurn").textContent = big(burned);
-    const l = d[0], mins = Math.max(1, Math.round((Date.now() - Date.parse(l.created_at)) / 60000));
+    const r = await fetch("https://raw.githubusercontent.com/barnsrebirth1/jewpad/stats/drops.json?t=" + Math.floor(Date.now() / 60000)); if (!r.ok) return;
+    const d = await r.json(); if (!d.recent?.length) return;
+    $("sDrop").textContent = $("fDrop").textContent = big(d.totals.dropped); $("fBurn").textContent = big(d.totals.burned);
+    const l = d.recent[0], mins = Math.max(1, Math.round((Date.now() - Date.parse(l.t)) / 60000));
     $("fLast").textContent = `${big(+l.dropped)} $JEWPAD to ${l.holders} holders, ${mins < 60 ? mins + "m" : Math.round(mins / 60) + "h"} ago`;
   } catch (e) {}
 }

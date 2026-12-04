@@ -11,7 +11,9 @@ import {
 import bs58 from "bs58";
 
 const env = (k, d) => (process.env[k] ?? "").trim() || d;
-const RPC = env("RPC_URL", "https://solana-rpc.publicnode.com");
+const RPC = env("RPC_URL", "https://api.mainnet-beta.solana.com");
+// holder lookups (getProgramAccounts) are refused by some free nodes, so try these in order
+const HOLDER_RPCS = [...new Set([RPC, "https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com", "https://solana.drpc.org"])];
 const MINT = env("JEWPAD_MINT");
 const MIN_HOLD_PCT = +env("MIN_HOLD_PCT", "0.2");      // % of supply to qualify
 const BURN_SHARE = +env("BURN_SHARE", "0.5");          // share of each buy that gets burned
@@ -84,7 +86,12 @@ export async function snapshot() {
   const supply = BigInt((await conn.getTokenSupply(mint)).value.amount);
   const filters = [{ memcmp: { offset: 0, bytes: mint.toBase58() } }];
   if (tokenProgram.equals(TOKEN_PROGRAM_ID)) filters.push({ dataSize: 165 });
-  const accs = await conn.getParsedProgramAccounts(tokenProgram, { filters, commitment: "confirmed" });
+  let accs, lastErr;
+  for (const url of HOLDER_RPCS) {
+    try { accs = await new Connection(url, "confirmed").getParsedProgramAccounts(tokenProgram, { filters, commitment: "confirmed" }); break; }
+    catch (e) { lastErr = e; log(`Holder lookup failed on ${new URL(url).host}, trying the next node`); }
+  }
+  if (!accs) throw new Error("No node would list holders: " + lastErr?.message);
   const byOwner = new Map();
   for (const a of accs) {
     const p = a.account.data.parsed?.info; if (!p) continue;
@@ -111,7 +118,28 @@ function split(total, holders) {
   return { shares, dust: total - used };
 }
 
+// Drop history for the site: drops.json on the repo's "stats" branch (written with the workflow's own token).
+async function recordGithub(row) {
+  const tok = env("GITHUB_TOKEN"), repo = env("GITHUB_REPOSITORY");
+  if (!tok || !repo) return;
+  const url = `https://api.github.com/repos/${repo}/contents/drops.json`, h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "User-Agent": "jewpad-drops" };
+  for (let tries = 0; tries < 3; tries++) {
+    try {
+      const cur = await fetch(url + "?ref=stats", { headers: h });
+      const j = cur.ok ? await cur.json() : null;
+      const data = j ? JSON.parse(Buffer.from(j.content, "base64").toString()) : { totals: { spent_sol: 0, burned: 0, dropped: 0, rounds: 0 }, recent: [] };
+      data.totals.spent_sol += row.spent_sol; data.totals.burned += row.burned; data.totals.dropped += row.dropped; data.totals.rounds += 1;
+      data.recent = [{ t: new Date().toISOString(), ...row }, ...data.recent].slice(0, 200);
+      const put = await fetch(url, { method: "PUT", headers: h, body: JSON.stringify({ message: "Drop stats", branch: "stats", sha: j?.sha, content: Buffer.from(JSON.stringify(data)).toString("base64") }) });
+      if (put.ok) return;
+      log("Stats save refused:", put.status);
+    } catch (e) { log("Couldn't save stats:", e.message); }
+    await sleep(2000);
+  }
+}
+
 async function record(row) {
+  await recordGithub(row);
   if (!SB_URL || !SB_KEY) return;
   try {
     await fetch(SB_URL + "/rest/v1/jewpad_drops", { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) });
@@ -170,10 +198,14 @@ async function round() {
 }
 
 async function main() {
+  if (!MINT) { log("JEWPAD_MINT isn't set yet, nothing to do."); return; }
+  if (!wallet && !DRY_RUN) { log("WALLET_SECRET isn't set yet, nothing to do."); return; }
   await setup();
   if (process.argv.includes("--once")) return round();
+  const mi = process.argv.indexOf("--minutes"), stopAt = mi > 0 ? Date.now() + +process.argv[mi + 1] * 60000 : Infinity;
   for (;;) {
     const ms = INTERVAL_MIN * 60000, wait = ms - (Date.now() % ms) + 5000;   // run at :00, :10, :20 ...
+    if (Date.now() + wait > stopAt) { log("Handing over to the next scheduled run."); return; }
     log(`Next drop in ${Math.round(wait / 1000)}s`);
     await sleep(wait);
     try { await round(); } catch (e) { log("Round failed:", e.message); }

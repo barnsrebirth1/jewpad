@@ -1,0 +1,42 @@
+name: Holder drops
+
+# Starts every hour and runs a drop at :00, :10, :20 ... until the next hour's run takes over.
+on:
+  schedule:
+    - cron: "2 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_mint:
+        description: "Test only: any token CA to list its holders (nothing is sent)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: holder-drops
+  cancel-in-progress: false
+
+jobs:
+  drops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --omit=dev
+        working-directory: bot
+      - name: Run drops
+        working-directory: bot
+        env:
+          WALLET_SECRET: ${{ inputs.test_mint == '' && secrets.WALLET_SECRET || '' }}
+          JEWPAD_MINT: ${{ inputs.test_mint != '' && inputs.test_mint || vars.JEWPAD_MINT }}
+          DRY_RUN: ${{ inputs.test_mint != '' && '1' || '0' }}
+          EXCLUDE: ${{ vars.EXCLUDE }}
+          RPC_URL: ${{ vars.RPC_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = "1" ]; then node drops.js --once; else node drops.js --minutes 58; fi
