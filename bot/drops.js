@@ -20,6 +20,7 @@ const BURN_SHARE = +env("BURN_SHARE", "0.5");          // share of each buy that
 const RESERVE_SOL = +env("RESERVE_SOL", "0.02");       // always left in the wallet for fees
 const MIN_RUN_SOL = +env("MIN_RUN_SOL", "0.01");       // below this, wait for the next round
 const INTERVAL_MIN = +env("INTERVAL_MIN", "10");
+const DRIP_DAYS = +env("DRIP_DAYS", "30");             // each round drips 1/(rounds in DRIP_DAYS) of the reserve, so it never runs dry
 const DRY_RUN = env("DRY_RUN", "0") === "1";
 const EXCLUDE = new Set(env("EXCLUDE", "").split(",").map((s) => s.trim()).filter(Boolean));
 const SB_URL = env("SUPABASE_URL"), SB_KEY = env("SUPABASE_SERVICE_KEY");
@@ -157,25 +158,30 @@ async function round() {
   }
   const bal = (await conn.getBalance(wallet.publicKey)) / LAMPORTS_PER_SOL;
   const spend = bal - RESERVE_SOL;
-  if (spend < MIN_RUN_SOL) { log(`Pot ${Math.max(0, spend).toFixed(4)} SOL, waiting for more launches.`); return; }
-
-  const before = (await myTokenBalance()).amount;
-  log(`Buying $JEWPAD with ${spend.toFixed(4)} SOL`);
-  if (DRY_RUN) { log("DRY RUN: skipping buy, burn and drop."); return; }
-  const buySig = await buyJewpad(spend);
-  await sleep(2000);
-  const { ata, amount: after } = await myTokenBalance();
-  const bought = after - before;
-  if (bought <= 0n) { log("Buy confirmed but no tokens arrived yet, will pick up next round.", buySig); return; }
+  const before = (await myTokenBalance()).amount;          // $JEWPAD already in the wallet = the drop reserve
+  const drip = DRIP_DAYS > 0 ? before / BigInt(Math.round(DRIP_DAYS * 24 * 60 / INTERVAL_MIN)) : 0n;
+  const sigs = [];
+  let bought = 0n;
+  if (spend >= MIN_RUN_SOL) {
+    log(`Buying $JEWPAD with ${spend.toFixed(4)} SOL of launch fees`);
+    if (DRY_RUN) { log("DRY RUN: skipping buy, burn and drop."); return; }
+    sigs.push(await buyJewpad(spend));
+    await sleep(2000);
+    bought = (await myTokenBalance()).amount - before;
+    if (bought < 0n) bought = 0n;
+  }
+  if (bought === 0n && drip === 0n) { log("No launch fees and no reserve to drip this round."); return; }
+  if (DRY_RUN) { log("DRY RUN: would drip", Number(drip) / 10 ** decimals); return; }
+  const { ata } = await myTokenBalance();
 
   const s = await snapshot();
   let toBurn = (bought * BigInt(Math.round(BURN_SHARE * 1000))) / 1000n;
-  let toDrop = bought - toBurn;
-  const { shares, dust } = s.holders.length ? split(toDrop, s.holders) : { shares: [], dust: toDrop };
-  toBurn += dust;
+  const fromLaunches = bought - toBurn;
+  let toDrop = fromLaunches + drip;
+  if (!s.holders.length) { toBurn += fromLaunches; toDrop = 0n; }
+  const { shares } = toDrop > 0n ? split(toDrop, s.holders) : { shares: [] };   // rounding dust stays in the reserve
 
   const cu = ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 20000 });
-  const sigs = [buySig];
   const bh = async () => (await conn.getLatestBlockhash()).blockhash;
 
   if (toBurn > 0n) {
@@ -183,18 +189,18 @@ async function round() {
       .add(cu, createBurnCheckedInstruction(ata, mint, wallet.publicKey, toBurn, decimals, [], tokenProgram));
     tx.sign(wallet); sigs.push(await sendAndConfirm(tx));
   }
-  let sent = 0;
+  let sent = 0, sentAmt = 0n;
   for (let i = 0; i < shares.length; i += PER_TX) {
     const batch = shares.slice(i, i + PER_TX);
     const tx = new Transaction({ feePayer: wallet.publicKey, recentBlockhash: await bh() }).add(cu);
     batch.forEach((h) => tx.add(createTransferCheckedInstruction(ata, mint, h.dest, wallet.publicKey, h.share, decimals, [], tokenProgram)));
     tx.sign(wallet);
-    try { sigs.push(await sendAndConfirm(tx)); sent += batch.length; }
+    try { sigs.push(await sendAndConfirm(tx)); sent += batch.length; sentAmt += batch.reduce((a, h) => a + h.share, 0n); }
     catch (e) { log("Drop batch failed, tokens stay in the wallet for next round:", e.message); }
   }
   const f = (n) => Number(n) / 10 ** decimals;
-  log(`Done. Spent ${spend.toFixed(4)} SOL. Burned ${f(toBurn)}. Sent ${f(toDrop - dust)} to ${sent} holders.`);
-  await record({ spent_sol: +spend.toFixed(6), burned: f(toBurn), dropped: f(toDrop - dust), holders: sent, sigs });
+  log(`Done. Launch fees ${spend >= MIN_RUN_SOL ? spend.toFixed(4) : 0} SOL. Burned ${f(toBurn)}. Dripped ${f(drip)} from the reserve. Sent ${f(sentAmt)} to ${sent} holders.`);
+  await record({ spent_sol: spend >= MIN_RUN_SOL ? +spend.toFixed(6) : 0, burned: f(toBurn), dripped: f(drip), dropped: f(sentAmt), holders: sent, sigs });
 }
 
 async function main() {

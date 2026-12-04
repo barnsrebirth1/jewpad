@@ -6,7 +6,9 @@
 <title>JewPad · The Israeli stock launchpad on Solana</title>
 <meta name="description" content="Launch a Solana meme coin in 30 seconds. Link it to any Israeli stock and it trades next to the real chart. Every launch buys back $JEWPAD.">
 <meta name="theme-color" content="#07080b">
-<link rel="icon" href="assets/logo.svg">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:image" content="https://jewpad.live/assets/icon.png">
 <script src="config.js?v=3"></script>
 <script src="companies.js?v=2"></script>
 <style>
@@ -41,7 +43,7 @@ button { cursor: pointer; }
 .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
 .side { position: sticky; top: 0; height: 100vh; border-right: 1px solid var(--ln); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; text-decoration: none; padding: 4px 8px 18px; }
-.brand img { width: 30px; height: 30px; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
 .nav a { display: flex; align-items: center; gap: 12px; padding: 10px 10px; border-radius: 9px; text-decoration: none; color: var(--tx2); font-weight: 500; }
 .nav a svg { width: 18px; height: 18px; flex: none; }
 .nav a:hover { background: var(--p); color: var(--tx); }
@@ -266,7 +268,7 @@ details[open] summary { margin-bottom: 12px; }
 </svg>
 <div class="app">
   <aside class="side">
-    <a class="brand" href="#board"><img src="assets/logo.svg" alt="">JewPad</a>
+    <a class="brand" href="#board"><img src="assets/icon.png" alt="">JewPad</a>
     <nav class="nav">
       <a href="#board" data-v="board"><svg><use href="#i-board"/></svg>Board</a>
       <a href="#markets" data-v="markets"><svg><use href="#i-mk"/></svg>Markets</a>
@@ -278,7 +280,7 @@ details[open] summary { margin-bottom: 12px; }
 
   <div class="main">
     <header class="top">
-      <a class="brand mBrand" href="#board"><img src="assets/logo.svg" alt="">JewPad</a>
+      <a class="brand mBrand" href="#board"><img src="assets/icon.png" alt="">JewPad</a>
       <label class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="Search coins, tickers, stocks or a CA" aria-label="Search coins"></label>
       <div class="sp"></div>
       <button class="caBtn" id="caPill"><span id="caTxt">$JEWPAD CA soon</span></button>
@@ -290,7 +292,7 @@ details[open] summary { margin-bottom: 12px; }
     <section class="view" id="v-board">
       <div class="hero2">
         <div class="pitch">
-          <div><h1>The Israeli stock launchpad on Solana</h1><p>Launch a meme coin in 30 seconds. Link it to any Israeli stock and it trades next to the real chart. Every launch buys $JEWPAD for holders.</p></div>
+          <div><h1>The Israeli stock launchpad on Solana</h1><p>Launch a meme coin in 30 seconds. Link it to any Israeli stock. $JEWPAD holders get paid every 10 minutes, and every launch makes the drop bigger.</p></div>
           <div class="row2"><a class="btn pri" href="#create">Create coin</a><a class="dropPill" href="#about">Next $JEWPAD drop in <b id="heroNext">10:00</b></a></div>
         </div>
         <div class="king empty" id="king"><span class="lbl">👑 King of JewPad</span><p class="mut" style="margin:0">No coins yet. The first launch takes the crown.</p><a class="btn" href="#create">Launch the first coin</a></div>
@@ -370,7 +372,7 @@ details[open] summary { margin-bottom: 12px; }
       <div class="about">
         <div class="fly">
           <h1>Hold $JEWPAD, get paid by every launch</h1>
-          <p>Every launch on JewPad pays a <span id="feeTxt">0.05</span> SOL fee. Every 10 minutes, those fees buy $JEWPAD. Half is burned and half is sent straight to holders' wallets. On top of that, $JEWPAD is a pump.fun Holder Rewards coin, so holders also get SOL from its trading fees several times an hour.</p>
+          <p>Every 10 minutes, $JEWPAD is sent straight to holders' wallets from the drop reserve, launches or not. Every launch pays a <span id="feeTxt">0.05</span> SOL fee that buys more $JEWPAD: half is burned for good, and half makes the next drop bigger. On top of that, $JEWPAD is a pump.fun Holder Rewards coin, so holders also get SOL from its trading fees several times an hour.</p>
           <div class="figs">
             <div class="stat"><span>Next holder drop</span><b id="fNext">10:00</b></div>
             <div class="stat"><span>Last drop</span><b id="fLast" style="font-size:16px">Waiting for the first launch</b></div>
@@ -385,14 +387,14 @@ details[open] summary { margin-bottom: 12px; }
           <li><b>Make your coin</b><p>Name, ticker, image. Takes a few seconds.</p></li>
           <li><b>Link a stock</b><p>Pick one of ours, type any Israeli ticker, or skip it.</p></li>
           <li><b>Sign once</b><p>Connect Phantom, Solflare or Backpack and approve one transaction.</p></li>
-          <li><b>It's live</b><p>On pump.fun and on the board. Your fee buys $JEWPAD for holders in the next drop.</p></li>
+          <li><b>It's live</b><p>On pump.fun and on the board. Your fee makes the next $JEWPAD drop bigger.</p></li>
         </ol>
         <h2 style="margin-bottom:12px">Rules</h2>
         <ul class="rules">
           <li>Coins on JewPad are meme coins. They aren't made, endorsed or approved by any company, and they don't represent shares, ownership or any claim on a company.</li>
           <li>Stock charts are shown for reference only, from TradingView.</li>
           <li>Your coin is a normal pump.fun coin. You're its creator and earn its pump.fun creator fees.</li>
-          <li>JewPad fee: <span id="feeTxt2">0.05</span> SOL per launch, shown before you sign. It buys $JEWPAD every 10 minutes: half is burned, half goes to holders with at least 0.2% of supply.</li>
+          <li>JewPad fee: <span id="feeTxt2">0.05</span> SOL per launch, shown before you sign. It buys $JEWPAD every 10 minutes: half is burned, half goes to holders with at least 0.2% of supply, on top of the reserve drip.</li>
           <li>We never hold your funds or see your keys. You sign in your own wallet.</li>
           <li>Memecoins are extremely risky. Most go to zero. Never use money you can't afford to lose.</li>
         </ul>
