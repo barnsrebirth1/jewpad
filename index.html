@@ -114,6 +114,34 @@ h2 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
 .mr .n { font: 500 13px var(--mono); text-align: right; }
 .mr .n small { display: block; }
 
+/* live feed */
+.feed { position: sticky; top: 64px; z-index: 35; height: 38px; overflow: hidden; white-space: nowrap; background: var(--p); border-bottom: 1px solid var(--ln); font-size: 13px; }
+.feed .in { display: inline-flex; gap: 34px; padding: 10px 24px; animation: feed 60s linear infinite; }
+.feed:hover .in { animation-play-state: paused; }
+.feed a { text-decoration: none; color: var(--tx2); display: inline-flex; gap: 6px; align-items: center; }
+.feed a b { color: var(--tx); font-weight: 600; }
+.feed .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); flex: none; }
+.feed .dot.drop { background: var(--blue); }
+.feed .new { animation: flash 1.2s ease-out 2; }
+@keyframes feed { to { transform: translateX(-50%); } }
+@keyframes flash { 50% { color: var(--up); } }
+/* hero: pitch + king */
+.hero2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+.pitch { padding: 24px; border: 1px solid var(--ln); border-radius: 16px; background: radial-gradient(600px 220px at 100% 0%, rgba(77,139,255,.16), transparent 70%), var(--p); display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+.pitch h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; font-weight: 750; }
+.pitch p { margin: 0; color: var(--tx2); max-width: 38em; }
+.pitch .row2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dropPill { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: 10px; background: var(--bluebg); color: var(--tx); text-decoration: none; font-size: 14px; }
+.dropPill b { font: 500 15px var(--mono); color: var(--blue); }
+.king { padding: 20px; border: 1px solid rgba(242,193,78,.35); border-radius: 16px; background: radial-gradient(420px 200px at 100% 0%, rgba(242,193,78,.12), transparent 70%), var(--p); display: flex; flex-direction: column; gap: 14px; }
+.king .lbl { font-size: 13px; font-weight: 700; color: var(--gold); }
+.king .coin img, .king .coin .ph { width: 64px; height: 64px; border-radius: 12px; font-size: 12px; }
+.king .coin b { font-size: 20px; }
+.king .nums { display: flex; gap: 22px; }
+.king .nums span { display: block; font-size: 12px; color: var(--tx3); }
+.king .nums b { font: 500 18px var(--mono); }
+.king .acts { display: flex; gap: 8px; margin-top: auto; }
+.king.empty { border-style: dashed; justify-content: center; align-items: flex-start; }
 /* create view */
 .cgrid { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; max-width: 1100px; }
 .panel { border: 1px solid var(--ln); border-radius: 14px; background: var(--p); padding: 20px; }
@@ -202,7 +230,7 @@ details[open] summary { margin-bottom: 12px; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 .bnav { display: none; }
 
-@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } .mkl { max-height: 420px; } .cgrid { grid-template-columns: 1fr; } .cgrid > :last-child > .panel { position: static !important; margin-top: 16px; } }
+@media (max-width: 1100px) { .hero2 { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .mkl { max-height: 420px; } .cgrid { grid-template-columns: 1fr; } .cgrid > :last-child > .panel { position: static !important; margin-top: 16px; } }
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
   .side { display: none; }
@@ -222,7 +250,7 @@ details[open] summary { margin-bottom: 12px; }
   .bnav a svg { width: 22px; height: 22px; }
   .bnav a.on { color: var(--tx); }
   .bnav a.mid svg { color: var(--blue); }
-  .hero h1 { font-size: 22px; }
+  .hero h1, .pitch h1 { font-size: 22px; } .feed { top: 64px; }
 }
 @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } .trend { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; } .tc { scroll-snap-align: start; } .stat b { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -256,18 +284,22 @@ details[open] summary { margin-bottom: 12px; }
       <button class="caBtn" id="caPill"><span id="caTxt">$JEWPAD CA soon</span></button>
       <button class="btn pri" id="connectBtn">Connect wallet</button>
     </header>
+    <div class="feed" id="feed" aria-label="Live activity"><div class="in" id="feedIn"></div></div>
 
     <!-- BOARD -->
     <section class="view" id="v-board">
-      <div class="hero">
-        <div><h1>The Israeli stock launchpad on Solana</h1><p>Launch a meme coin in 30 seconds. Link it to any Israeli stock and it trades next to the real chart. Every launch buys $JEWPAD for holders.</p></div>
-        <a class="btn pri" href="#create">Create coin</a>
+      <div class="hero2">
+        <div class="pitch">
+          <div><h1>The Israeli stock launchpad on Solana</h1><p>Launch a meme coin in 30 seconds. Link it to any Israeli stock and it trades next to the real chart. Every launch buys $JEWPAD for holders.</p></div>
+          <div class="row2"><a class="btn pri" href="#create">Create coin</a><a class="dropPill" href="#about">Next $JEWPAD drop in <b id="heroNext">10:00</b></a></div>
+        </div>
+        <div class="king empty" id="king"><span class="lbl">👑 King of JewPad</span><p class="mut" style="margin:0">No coins yet. The first launch takes the crown.</p><a class="btn" href="#create">Launch the first coin</a></div>
       </div>
       <div class="stats">
         <div class="stat"><span>Coins launched</span><b id="sLaunch">0</b></div>
         <div class="stat"><span>24h volume</span><b id="sVol">$0</b></div>
         <div class="stat"><span>$JEWPAD sent to holders</span><b id="sDrop">0</b></div>
-        <div class="stat"><span>Next holder drop</span><b id="sNext">10:00</b></div>
+        <div class="stat"><span>$JEWPAD burned</span><b id="sBurn">0</b></div>
       </div>
       <div class="sh"><h2>Trending</h2></div>
       <div class="trend" id="trend"></div>
@@ -409,12 +441,15 @@ const ph = (sym) => `<span class="ph">${esc(sym).slice(0, 5)}</span>`;
 const tvUrl = (s, h) => `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(s.x + ":" + s.t)}&interval=D&hidesidetoolbar=1&hidetoptoolbar=${h ? 1 : 0}&symboledit=0&saveimage=0&toolbarbg=0d1015&theme=dark&style=${h ? 3 : 1}&timezone=Etc%2FUTC&locale=en`;
 
 // ---------- views ----------
+let pendingCoin = null;
 function route() {
-  let v = (location.hash || "#board").slice(1); const scrollMk = v === "markets"; if (scrollMk) v = "board";
+  const cm = (location.hash || "").match(/^#coin\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
+  if (cm) { pendingCoin = cm[1]; if (rows.length) openCoin(cm[1]); }
+  let v = cm ? "board" : (location.hash || "#board").slice(1); const scrollMk = v === "markets"; if (scrollMk) v = "board";
   if (!["board", "create", "about"].includes(v)) v = "board";
   document.querySelectorAll(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("on", a.dataset.v === (scrollMk ? "markets" : v)));
-  if (scrollMk) setTimeout(() => $("markets").scrollIntoView({ behavior: "smooth", block: "start" }), 30); else scrollTo(0, 0);
+  if (scrollMk) setTimeout(() => $("markets").scrollIntoView({ behavior: "smooth", block: "start" }), 30); else if (!cm) scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
 
@@ -584,7 +619,7 @@ async function launch() {
     prog(5, "ok");
     const ca = mk;
     await saveLaunch({ mint: ca, name, symbol: sym, stock: st ? st.store : "-", creator: wallet, holder, sig: String(sig) });
-    const post = encodeURIComponent(st ? `Just launched $${sym} on JewPad 🇮🇱\n\nIt trades right next to the real ${st.t} stock chart.\n\nCA: ${ca}\n\n${C.SITE}` : `Just launched $${sym} on JewPad 🇮🇱\n\nCA: ${ca}\n\n${C.SITE}`);
+    const post = encodeURIComponent(st ? `Just launched $${sym} on JewPad 🇮🇱\n\nIt trades right next to the real ${st.t} stock chart.\n\nCA: ${ca}\n\n${coinLink(ca)}` : `Just launched $${sym} on JewPad 🇮🇱\n\nCA: ${ca}\n\n${coinLink(ca)}`);
     $("done").innerHTML = `<b style="font-size:16px">$${esc(sym)} is live${ok ? "" : " (still confirming)"} 🎉</b><code>${ca}</code><div class="cta"><a class="btn pri sm" href="https://pump.fun/coin/${ca}" target="_blank" rel="noopener">Open on pump.fun</a><button class="btn sm" id="dCopy">Copy CA</button><a class="btn sm" href="https://x.com/intent/post?text=${post}" target="_blank" rel="noopener">Post on X</a><a class="btn sm" href="https://solscan.io/tx/${esc(sig)}" target="_blank" rel="noopener">Transaction</a></div>`;
     $("done").classList.add("on"); $("dCopy").onclick = async () => { try { await navigator.clipboard.writeText(ca); toast("CA copied"); } catch (e) { toast(ca); } };
     setTimeout(loadBoard, 4000);
@@ -618,7 +653,27 @@ function filtered() {
   const q = $("q").value.trim().toLowerCase();
   return rows.filter((x) => (!mkFilter || x.si?.key === mkFilter) && (!q || (x.name + " " + x.symbol + " " + x.stock + " " + (x.si?.n || "") + " " + x.mint).toLowerCase().includes(q)));
 }
-function drawAll() { drawTrend(); drawBoard(); drawMarkets(); }
+function drawAll() { drawTrend(); drawBoard(); drawMarkets(); drawKing(); drawFeed(); if (pendingCoin && rows.some((r) => r.mint === pendingCoin)) { openCoin(pendingCoin); pendingCoin = null; } }
+const coinLink = (m) => `https://${C.SITE}/#coin/${m}`;
+function drawKing() {
+  const k = rows.filter((x) => x.mc).sort((a, b) => b.mc - a.mc)[0]; if (!k) return;
+  const el = $("king"); el.classList.remove("empty");
+  el.innerHTML = `<span class="lbl">👑 King of JewPad</span><div class="coin">${img(k)}<div style="min-width:0"><b>${esc(k.name)}</b><small>$${esc(k.symbol)}</small> ${k.si ? `<span class="chip" style="margin-left:6px">${esc(k.si.label)}</span>` : ""}</div></div>
+    <div class="nums"><div><span>Market cap</span><b>${fmt(k.mc)}</b></div><div><span>24h</span><b class="${k.ch >= 0 ? "up" : "dn"}">${pct(k.ch)}</b></div><div><span>Volume</span><b>${fmt(k.vol)}</b></div></div>
+    <div class="acts"><button class="btn sm" id="kingView">View charts</button><a class="btn pri sm" href="https://pump.fun/coin/${esc(k.mint)}" target="_blank" rel="noopener">Buy on pump.fun</a></div>`;
+  $("kingView").onclick = () => openCoin(k.mint);
+}
+let seenMints = null, dropFeed = [];
+function drawFeed() {
+  const ev = rows.map((x) => ({ t: Date.parse(x.created_at), html: `<a href="#coin/${esc(x.mint)}" data-m="${esc(x.mint)}"><i class="dot"></i><b>$${esc(x.symbol)}</b> launched${x.si ? " on " + esc(x.si.label) : ""}, ${age(x.created_at)} ago</a>`, m: x.mint }))
+    .concat(dropFeed.map((d) => ({ t: Date.parse(d.t), html: `<a href="#about"><i class="dot drop"></i><b>${big(+d.dropped)} $JEWPAD</b> dropped to ${d.holders} holders, ${age(d.t)} ago</a>` })))
+    .sort((a, b) => b.t - a.t).slice(0, 20);
+  const isNew = (e) => e.m && seenMints && !seenMints.has(e.m);
+  const items = ev.length ? ev.map((e) => isNew(e) ? e.html.replace("<a ", '<a class="new" ') : e.html).join("") : `<a href="#create"><i class="dot"></i><b>JewPad is live.</b> Launch the first coin and it shows up here.</a>`;
+  $("feedIn").innerHTML = items + items;
+  if (seenMints) ev.filter(isNew).forEach((e) => toast("New launch: " + e.html.match(/<b>(.*?)<\/b>/)[1]));
+  seenMints = new Set(rows.map((r) => r.mint));
+}
 function drawTrend() {
   const list = rows.slice().sort((a, b) => (b.vol || 0) - (a.vol || 0) || (b.mc || 0) - (a.mc || 0) || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 6);
   $("trend").innerHTML = list.length ? list.map((x) => `<button class="tc" data-m="${esc(x.mint)}">${img(x)}<div style="min-width:0;flex:1"><b>${esc(x.name)}</b><div class="s">$${esc(x.symbol)}</div><div style="margin-top:4px">${x.si ? `<span class="chip">${esc(x.si.label)}</span>` : ""}</div><div class="m"><span>${fmt(x.mc)}</span><span class="${x.ch >= 0 ? "up" : "dn"}">${pct(x.ch)}</span></div></div></button>`).join("")
@@ -658,25 +713,29 @@ $("tabs").querySelectorAll("button").forEach((b) => b.onclick = () => { sortBy =
 function openCoin(m) {
   const x = rows.find((r) => r.mint === m); if (!x) return; const s = x.si;
   const dex = `<div class="c"><div class="t"><span>$${esc(x.symbol)} on Solana</span><span class="mut">Meme coin</span></div><iframe src="https://dexscreener.com/solana/${esc(x.mint)}?embed=1&theme=dark&info=0&trades=0" title="coin chart" loading="lazy"></iframe></div>`;
-  const stk = s ? `<div class="c"><div class="t"><span>${esc(s.n)}, ${esc(s.x)}: ${esc(s.t)}</span><span class="mut">Real stock</span></div><iframe src="${tvUrl(s)}" title="stock chart" loading="lazy"></iframe></div>` : "";
-  $("coinBox").innerHTML = `<div class="mhead"><div class="coin">${img(x)}<div style="min-width:0"><b>${esc(x.name)}</b><small>$${esc(x.symbol)}, ${fmt(x.mc)} market cap</small></div></div><div class="sp"></div><a class="btn pri sm" href="https://pump.fun/coin/${esc(x.mint)}" target="_blank" rel="noopener">Buy on pump.fun</a><button class="btn sm" id="mCopy">Copy CA</button><button class="btn sm" id="mClose">Close</button></div>
+  const stk = s ? `<div class="c"><div class="t"><span>${s.n === s.x + ": " + s.t ? "" : esc(s.n) + ", "}${esc(s.x)}: ${esc(s.t)}</span><span class="mut">Real stock</span></div><iframe src="${tvUrl(s)}" title="stock chart" loading="lazy"></iframe></div>` : "";
+  $("coinBox").innerHTML = `<div class="mhead"><div class="coin">${img(x)}<div style="min-width:0"><b>${esc(x.name)}</b><small>$${esc(x.symbol)}, ${fmt(x.mc)} market cap</small></div></div><div class="sp"></div><a class="btn pri sm" href="https://pump.fun/coin/${esc(x.mint)}" target="_blank" rel="noopener">Buy on pump.fun</a><button class="btn sm" id="mCopy">Copy CA</button><button class="btn sm" id="mShare">Share</button><button class="btn sm" id="mClose">Close</button></div>
   <div class="charts ${s ? "" : "one"}">${stk}${dex}</div>
-  <p class="mut" style="font-size:12px;margin:12px 0 0">$${esc(x.symbol)} is a meme coin.${s ? ` It isn't connected to ${esc(s.n)} and gives no shares or ownership. Stock chart from TradingView, for reference only.` : " It gives no shares or ownership."}</p>`;
+  <p class="mut" style="font-size:12px;margin:12px 0 0">$${esc(x.symbol)} is a meme coin.${s ? ` It isn't connected to ${s.n === s.x + ": " + s.t ? "the company" : esc(s.n)} and gives no shares or ownership. Stock chart from TradingView, for reference only.` : " It gives no shares or ownership."}</p>`;
   $("coinModal").classList.add("on");
-  $("mClose").onclick = () => $("coinModal").classList.remove("on");
+  $("mClose").onclick = closeCoin;
   $("mCopy").onclick = async () => { try { await navigator.clipboard.writeText(x.mint); toast("CA copied"); } catch (e) { toast(x.mint); } };
+  $("mShare").onclick = () => { const txt = encodeURIComponent(`$${x.symbol}${s ? ` is trading next to the real ${s.t} chart` : ""} on JewPad 🇮🇱\n\n${coinLink(x.mint)}`); const w = window.open("https://x.com/intent/post?text=" + txt, "_blank"); if (w) w.opener = null; else location.href = "https://x.com/intent/post?text=" + txt; };
+  if (location.hash !== "#coin/" + x.mint) history.replaceState(null, "", "#coin/" + x.mint);
 }
-$("coinModal").onclick = (e) => { if (e.target.id === "coinModal") $("coinModal").classList.remove("on"); };
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $("coinModal").classList.remove("on"); $("walletModal").classList.remove("on"); } });
+function closeCoin() { $("coinModal").classList.remove("on"); if (location.hash.startsWith("#coin/")) history.replaceState(null, "", "#board"); }
+$("coinModal").onclick = (e) => { if (e.target.id === "coinModal") closeCoin(); };
+addEventListener("keydown", (e) => { if (e.key === "Escape") { closeCoin(); $("walletModal").classList.remove("on"); } });
 
 // ---------- holder drops ----------
 const big = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(Math.round(n));
-function tick() { const ms = 600000, left = ms - (Date.now() % ms), t = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`; $("sNext").textContent = $("fNext").textContent = t; }
+function tick() { const ms = 600000, left = ms - (Date.now() % ms), t = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`; $("fNext").textContent = $("heroNext").textContent = t; }
 async function loadDrops() {
   try {
     const r = await fetch("https://raw.githubusercontent.com/barnsrebirth1/jewpad/stats/drops.json?t=" + Math.floor(Date.now() / 60000)); if (!r.ok) return;
     const d = await r.json(); if (!d.recent?.length) return;
-    $("sDrop").textContent = $("fDrop").textContent = big(d.totals.dropped); $("fBurn").textContent = big(d.totals.burned);
+    dropFeed = d.recent.slice(0, 5); drawFeed();
+    $("sDrop").textContent = $("fDrop").textContent = big(d.totals.dropped); $("fBurn").textContent = $("sBurn").textContent = big(d.totals.burned);
     const l = d.recent[0], mins = Math.max(1, Math.round((Date.now() - Date.parse(l.t)) / 60000));
     $("fLast").textContent = `${big(+l.dropped)} $JEWPAD to ${l.holders} holders, ${mins < 60 ? mins + "m" : Math.round(mins / 60) + "h"} ago`;
   } catch (e) {}
