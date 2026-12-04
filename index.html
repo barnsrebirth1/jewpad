@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JewPad · The Israeli stock launchpad on Solana</title>
+<meta name="description" content="Launch a Solana meme coin in 30 seconds. Link it to any Israeli stock and it trades next to the real chart. Every launch buys back $JEWPAD.">
+<meta name="theme-color" content="#07080b">
+<link rel="icon" href="assets/logo.svg">
+<script src="config.js?v=1"></script>
+<script src="companies.js?v=2"></script>
+<style>
+@font-face { font-family: Inter; src: url(assets/fonts/inter-var.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JB Mono"; src: url(assets/fonts/jbmono.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+:root {
+  --bg: #07080b; --p: #0d1015; --p2: #13171e; --p3: #1a1f28; --ln: #1d232d; --ln2: #2a313d;
+  --tx: #eaeef5; --tx2: #9ba5b6; --tx3: #687286;
+  --blue: #4d8bff; --blue2: #2f6cf0; --bluebg: rgba(77,139,255,.12);
+  --up: #22c58b; --dn: #ff5a6e; --gold: #f2c14e;
+  --sans: Inter, system-ui, sans-serif; --mono: "JB Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--tx); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.up { color: var(--up); } .dn { color: var(--dn); } .mut { color: var(--tx3); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--ln2); background: var(--p2); font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.btn:hover { background: var(--p3); border-color: #3a4352; }
+.btn.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.pri:hover { background: var(--blue2); border-color: var(--blue2); }
+.btn.sm { height: 34px; padding: 0 12px; font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.holderTag { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--gold); background: rgba(242,193,78,.1); border: 1px solid rgba(242,193,78,.3); padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font: 500 12px var(--mono); color: var(--blue); background: var(--bluebg); padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.chip.none { color: var(--tx3); background: var(--p2); }
+
+/* shell */
+.app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.side { position: sticky; top: 0; height: 100vh; border-right: 1px solid var(--ln); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; text-decoration: none; padding: 4px 8px 18px; }
+.brand img { width: 30px; height: 30px; }
+.nav a { display: flex; align-items: center; gap: 12px; padding: 10px 10px; border-radius: 9px; text-decoration: none; color: var(--tx2); font-weight: 500; }
+.nav a svg { width: 18px; height: 18px; flex: none; }
+.nav a:hover { background: var(--p); color: var(--tx); }
+.nav a.on { background: var(--p2); color: var(--tx); }
+.side .create { margin: 14px 0 0; height: 44px; }
+.side .foot { margin-top: auto; font-size: 12px; color: var(--tx3); padding: 0 8px; }
+.side .foot a { color: var(--tx2); }
+.main { min-width: 0; }
+.top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: rgba(7,8,11,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--ln); }
+.top .mBrand { display: none; }
+.search { flex: 1; max-width: 460px; position: relative; }
+.search input { width: 100%; height: 40px; padding: 0 14px 0 38px; border-radius: 10px; border: 1px solid var(--ln); background: var(--p); }
+.search input:focus { border-color: var(--blue); outline: none; }
+.search svg { position: absolute; left: 12px; top: 11px; width: 18px; height: 18px; color: var(--tx3); }
+.sp { flex: 1; }
+.caBtn { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--ln); background: transparent; color: var(--tx2); font: 500 12px var(--mono); }
+.caBtn:hover { border-color: var(--ln2); color: var(--tx); }
+.view { display: none; padding: 22px 24px 60px; }
+.view.on { display: block; }
+
+/* board view */
+.hero { display: flex; align-items: center; gap: 24px; justify-content: space-between; padding: 22px 24px; border: 1px solid var(--ln); border-radius: 16px; background: radial-gradient(600px 220px at 100% 0%, rgba(77,139,255,.16), transparent 70%), var(--p); flex-wrap: wrap; }
+.hero h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; letter-spacing: -.02em; font-weight: 750; }
+.hero p { margin: 0; color: var(--tx2); max-width: 40em; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 14px 0 24px; }
+.stat { padding: 14px 16px; border: 1px solid var(--ln); border-radius: 12px; background: var(--p); }
+.stat span { display: block; font-size: 13px; color: var(--tx3); }
+.stat b { display: block; font: 500 22px/1.3 var(--mono); margin-top: 2px; }
+h2 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+.sh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.trend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.tc { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--ln); border-radius: 12px; background: var(--p); cursor: pointer; text-align: left; }
+.tc:hover { border-color: var(--ln2); background: var(--p2); }
+.tc img, .tc .ph { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; flex: none; }
+.tc b { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc .s { font: 500 12px var(--mono); color: var(--tx3); }
+.tc .m { margin-top: 6px; font: 500 13px var(--mono); display: flex; gap: 10px; }
+.tc.empty { align-items: center; justify-content: center; color: var(--tx3); border-style: dashed; min-height: 98px; text-decoration: none; }
+.ph { display: grid; place-items: center; font: 600 11px var(--mono); color: #fff; background: linear-gradient(135deg, #2f6cf0, #12224a); }
+.grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+.tabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--ln); border-radius: 10px; background: var(--p); }
+.tabs button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--tx2); font-weight: 600; font-size: 13px; }
+.tabs button.on { background: var(--p3); color: var(--tx); }
+.filt { display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--tx2); margin-bottom: 10px; }
+.filt.on { display: flex; }
+.filt button { border: 0; background: var(--p2); border-radius: 6px; padding: 2px 8px; font-size: 12px; color: var(--tx2); }
+.board { border: 1px solid var(--ln); border-radius: 14px; background: var(--p); overflow: hidden; }
+.row { display: grid; grid-template-columns: 34px 2.4fr 1.1fr 1fr .8fr 1fr .6fr; gap: 12px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--ln); cursor: pointer; }
+.row:last-child { border-bottom: 0; }
+.row:hover { background: var(--p2); }
+.row.head { cursor: default; font-size: 12px; color: var(--tx3); background: var(--p); font-weight: 500; }
+.row.head:hover { background: var(--p); }
+.rk { font: 500 12px var(--mono); color: var(--tx3); }
+.coin { display: flex; gap: 11px; align-items: center; min-width: 0; }
+.coin img, .coin .ph { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; font-size: 9px; }
+.coin b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coin small { font: 500 12px var(--mono); color: var(--tx3); }
+.empty { padding: 44px 20px; text-align: center; color: var(--tx2); }
+.empty a { color: var(--blue); }
+.mk { border: 1px solid var(--ln); border-radius: 14px; background: var(--p); }
+.mk header { padding: 14px 16px 10px; border-bottom: 1px solid var(--ln); }
+.mk header p { margin: 2px 0 0; font-size: 13px; color: var(--tx3); }
+.mkl { max-height: 640px; overflow: auto; }
+.mr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--ln); background: transparent; text-align: left; }
+.mr:hover { background: var(--p2); }
+.mr.on { background: var(--bluebg); }
+.mr b { font-weight: 600; font-size: 14px; }
+.mr .t { font: 500 12px var(--mono); color: var(--blue); }
+.mr small { color: var(--tx3); font-size: 12px; }
+.mr .n { font: 500 13px var(--mono); text-align: right; }
+.mr .n small { display: block; }
+
+/* create view */
+.cgrid { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; max-width: 1100px; }
+.panel { border: 1px solid var(--ln); border-radius: 14px; background: var(--p); padding: 20px; }
+.panel + .panel { margin-top: 16px; }
+.panel h2 { margin-bottom: 4px; }
+.panel > p.d { margin: 0 0 16px; color: var(--tx3); font-size: 13px; }
+.f { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.f label { font-size: 13px; font-weight: 600; color: var(--tx2); }
+.f input, .f textarea, .f select { height: 42px; padding: 0 12px; border: 1px solid var(--ln2); border-radius: 10px; background: var(--bg); }
+.f textarea { height: auto; min-height: 80px; padding: 10px 12px; resize: vertical; }
+.f input:focus, .f textarea:focus, .f select:focus { border-color: var(--blue); outline: none; }
+.f .hint { font-size: 12px; color: var(--tx3); }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.symRow { position: relative; }
+.symRow input { padding-left: 26px; width: 100%; text-transform: uppercase; }
+.symRow::before { content: "$"; position: absolute; left: 12px; top: 10px; color: var(--tx3); font-family: var(--mono); }
+#symState { font-size: 12px; min-height: 18px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; border: 1px solid var(--ln2); border-radius: 11px; background: var(--bg); margin-bottom: 12px; }
+.seg label { display: block; text-align: center; padding: 8px 6px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--tx2); cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--p3); color: var(--tx); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--blue); }
+.sbox { display: none; } .sbox.on { display: block; }
+.tvp { border: 1px solid var(--ln); border-radius: 10px; overflow: hidden; margin-top: 4px; }
+.tvp iframe { width: 100%; height: 220px; border: 0; display: block; }
+.imgRow { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.imgRow canvas { width: 88px; height: 88px; border-radius: 12px; background: var(--bg); flex: none; }
+.imgRow .b { display: flex; gap: 8px; flex-wrap: wrap; }
+details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--blue); margin-bottom: 4px; }
+details[open] summary { margin-bottom: 12px; }
+.pvc { display: flex; gap: 14px; }
+.pvc img { width: 96px; height: 96px; border-radius: 12px; flex: none; background: var(--bg); }
+.pvc b { display: block; font-size: 17px; font-weight: 700; word-break: break-word; }
+.pvc .s { font: 500 13px var(--mono); color: var(--tx3); }
+.pvc p { margin: 6px 0 0; font-size: 13px; color: var(--tx2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.bill { margin-top: 4px; }
+.bill div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; color: var(--tx2); }
+.bill div b { font: 500 13px var(--mono); color: var(--tx); white-space: nowrap; }
+.bill div:last-child { border-top: 1px solid var(--ln2); margin-top: 6px; padding-top: 10px; color: var(--tx); font-weight: 600; }
+.agree { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--tx2); margin: 14px 0; }
+.agree input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--blue); flex: none; }
+#launchBtn { width: 100%; height: 48px; font-size: 15px; }
+.prog { display: none; margin: 14px 0 0; padding: 0; }
+.prog.on { display: block; }
+.prog li { list-style: none; padding: 4px 0; color: var(--tx3); font-size: 13px; display: flex; gap: 10px; align-items: center; }
+.prog li i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ln2); flex: none; }
+.prog li.do { color: var(--tx); font-weight: 600; } .prog li.do i { border-color: var(--blue); border-top-color: transparent; animation: spin .8s linear infinite; }
+.prog li.ok { color: var(--tx); } .prog li.ok i { background: var(--up); border-color: var(--up); }
+.prog li.err { color: var(--dn); font-weight: 600; } .prog li.err i { background: var(--dn); border-color: var(--dn); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.done { display: none; margin-top: 14px; border-radius: 12px; padding: 14px; background: rgba(34,197,139,.08); border: 1px solid rgba(34,197,139,.35); }
+.done.on { display: block; }
+.done code { display: block; word-break: break-all; font: 500 12px var(--mono); margin: 8px 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+.done .cta { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* about view */
+.about { max-width: 980px; }
+.fly { padding: 24px; border: 1px solid var(--ln); border-radius: 16px; background: radial-gradient(500px 200px at 0% 0%, rgba(242,193,78,.1), transparent 70%), var(--p); margin-bottom: 20px; }
+.fly h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; }
+.fly > p { margin: 0 0 18px; color: var(--tx2); max-width: 40em; }
+.figs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0; margin: 12px 0 20px; counter-reset: s; }
+.steps li { list-style: none; padding: 16px; border: 1px solid var(--ln); border-radius: 12px; background: var(--p); }
+.steps li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bluebg); color: var(--blue); font: 600 13px var(--mono); margin-bottom: 10px; }
+.steps b { display: block; margin-bottom: 4px; }
+.steps p { margin: 0; color: var(--tx2); font-size: 13px; }
+.rules { padding: 18px 20px 8px 36px; border: 1px solid var(--ln); border-radius: 12px; background: var(--p); color: var(--tx2); font-size: 14px; }
+.rules li { margin-bottom: 10px; }
+
+/* modals */
+.modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal.on { display: flex; }
+.mbox { width: min(1140px, 100%); max-height: 92vh; overflow: auto; background: var(--p); border: 1px solid var(--ln2); border-radius: 16px; padding: 20px; }
+.mhead { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.mhead .coin img, .mhead .coin .ph { width: 48px; height: 48px; }
+.mhead .coin b { font-size: 19px; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.charts.one { grid-template-columns: 1fr; }
+.charts .c { border: 1px solid var(--ln); border-radius: 12px; overflow: hidden; }
+.charts .c .t { padding: 8px 12px; font-size: 13px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--ln); background: var(--p2); }
+.charts iframe { width: 100%; height: 440px; border: 0; display: block; background: var(--bg); }
+.wl { display: grid; gap: 8px; }
+.wl .btn { justify-content: flex-start; height: 46px; }
+#toast { position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 12px); opacity: 0; transition: .2s; z-index: 200; background: var(--tx); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; pointer-events: none; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+.bnav { display: none; }
+
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } .mkl { max-height: 420px; } .cgrid { grid-template-columns: 1fr; } .cgrid > :last-child > .panel { position: static !important; margin-top: 16px; } }
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .top { padding: 0 14px; gap: 8px; }
+  .top .mBrand { display: flex; padding: 0; font-size: 17px; }
+  .top .search { display: none; }
+  .caBtn { display: none; }
+  .view { padding: 16px 14px 100px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .row { grid-template-columns: 2fr 1fr .9fr; padding: 11px 12px; }
+  .row > :nth-child(1), .row > :nth-child(3), .row > :nth-child(6), .row > :nth-child(7) { display: none; }
+  .steps { grid-template-columns: 1fr 1fr; } .figs { grid-template-columns: 1fr; }
+  .charts { grid-template-columns: 1fr; } .charts iframe { height: 340px; }
+  .g2, .g3 { grid-template-columns: 1fr; }
+  .bnav { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: rgba(13,16,21,.96); backdrop-filter: blur(10px); border-top: 1px solid var(--ln); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  .bnav a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--tx3); text-decoration: none; padding: 4px; }
+  .bnav a svg { width: 22px; height: 22px; }
+  .bnav a.on { color: var(--tx); }
+  .bnav a.mid svg { color: var(--blue); }
+  .hero h1 { font-size: 22px; }
+}
+@media (max-width: 520px) { .steps { grid-template-columns: 1fr; } .trend { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; } .tc { scroll-snap-align: start; } .stat b { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+</svg>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="#board"><img src="assets/logo.svg" alt="">JewPad</a>
+    <nav class="nav">
+      <a href="#board" data-v="board"><svg><use href="#i-board"/></svg>Board</a>
+      <a href="#markets" data-v="markets"><svg><use href="#i-mk"/></svg>Markets</a>
+      <a href="#about" data-v="about"><svg><use href="#i-fire"/></svg>$JEWPAD</a>
+    </nav>
+    <a class="btn pri create" href="#create">Create coin</a>
+    <div class="foot" id="footLinks"></div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <a class="brand mBrand" href="#board"><img src="assets/logo.svg" alt="">JewPad</a>
+      <label class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="Search coins, tickers, stocks or a CA" aria-label="Search coins"></label>
+      <div class="sp"></div>
+      <button class="caBtn" id="caPill"><span id="caTxt">$JEWPAD CA soon</span></button>
+      <button class="btn pri" id="connectBtn">Connect wallet</button>
+    </header>
+
+    <!-- BOARD -->
+    <section class="view" id="v-board">
+      <div class="hero">
+        <div><h1>The Israeli stock launchpad on Solana</h1><p>Launch a meme coin in 30 seconds. Link it to any Israeli stock and it trades next to the real chart. Every launch buys $JEWPAD for holders.</p></div>
+        <a class="btn pri" href="#create">Create coin</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Coins launched</span><b id="sLaunch">0</b></div>
+        <div class="stat"><span>24h volume</span><b id="sVol">$0</b></div>
+        <div class="stat"><span>$JEWPAD sent to holders</span><b id="sDrop">0</b></div>
+        <div class="stat"><span>Next holder drop</span><b id="sNext">10:00</b></div>
+      </div>
+      <div class="sh"><h2>Trending</h2></div>
+      <div class="trend" id="trend"></div>
+      <div class="grid">
+        <div>
+          <div class="sh"><h2>All coins</h2><div class="tabs" id="tabs"><button class="on" data-s="top">Top</button><button data-s="new">New</button><button data-s="gain">Gainers</button><button data-s="linked">Stock-linked</button></div></div>
+          <div class="filt" id="filt"><span id="filtTxt"></span><button id="filtX">Clear</button></div>
+          <div class="board" id="board"><div class="empty">Loading coins...</div></div>
+        </div>
+        <aside class="mk" id="markets">
+          <header><h2>Markets</h2><p>Every stock is a market. Tap one to see its coins.</p></header>
+          <div class="mkl" id="mkl"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CREATE -->
+    <section class="view" id="v-create">
+      <div class="cgrid">
+        <div>
+          <div class="panel">
+            <h2>Create a coin</h2>
+            <p class="d">It launches on pump.fun and you're the creator.</p>
+            <div class="imgRow"><canvas id="cv" width="1000" height="1000" aria-label="Coin image"></canvas><div><div class="b"><button class="btn sm" id="upBtn" type="button">Upload image</button><button class="btn sm" id="autoBtn" type="button">Make one for me</button></div><div class="mut" style="font-size:12px;margin-top:6px">PNG, JPG, GIF or WebP. Square works best.</div></div><input type="file" id="upFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden></div>
+            <div class="g2">
+              <div class="f"><label for="fName">Name</label><input id="fName" maxlength="32" placeholder="Teva Moon"></div>
+              <div class="f"><label for="fSym">Ticker</label><div class="symRow"><input id="fSym" maxlength="10" placeholder="TEVAMOON" autocomplete="off"></div></div>
+            </div>
+            <div class="f"><label for="fDesc">Description</label><textarea id="fDesc" maxlength="400" placeholder="What's the coin about?"></textarea><span class="hint" id="fLock"></span></div>
+          </div>
+          <div class="panel">
+            <h2>Link a stock</h2>
+            <p class="d">Optional. Linked coins show the real stock chart next to the coin chart and sit in that stock's market.</p>
+            <div class="seg" role="radiogroup" aria-label="Stock link">
+              <label><input type="radio" name="sm" value="list" checked>Listed stock</label>
+              <label><input type="radio" name="sm" value="any">Any ticker</label>
+              <label><input type="radio" name="sm" value="none">No stock</label>
+            </div>
+            <div class="sbox on" id="sb-list"><div class="f"><label for="stockSel">Company</label><select id="stockSel"></select></div></div>
+            <div class="sbox" id="sb-any">
+              <div class="g2"><div class="f"><label for="anyEx">Exchange</label><select id="anyEx"><option value="TASE">Tel Aviv (TASE)</option><option value="NASDAQ">Nasdaq</option><option value="NYSE">NYSE</option></select></div><div class="f"><label for="anyT">Stock ticker</label><input id="anyT" maxlength="10" placeholder="e.g. LUMI" autocomplete="off" style="text-transform:uppercase"></div></div>
+              <div class="f"><label for="anyN">Company name</label><input id="anyN" maxlength="40" placeholder="e.g. Bank Leumi"></div>
+              <div class="hint mut" style="font-size:12px;margin:-6px 0 8px">Check the chart below loads. If it doesn't, the ticker or exchange is wrong.</div>
+              <div class="tvp" id="tvp" hidden></div>
+            </div>
+            <div class="sbox" id="sb-none"><p class="mut" style="margin:0;font-size:13px">Your coin still launches on JewPad and shows on the board, just without a stock chart.</p></div>
+          </div>
+          <div class="panel">
+            <details><summary>Socials (optional)</summary><div class="g3"><div class="f"><label for="fX">X</label><input id="fX" placeholder="https://x.com/..."></div><div class="f"><label for="fTg">Telegram</label><input id="fTg" placeholder="https://t.me/..."></div><div class="f"><label for="fWeb">Website</label><input id="fWeb" placeholder="https://..."></div></div></details>
+          </div>
+        </div>
+        <div>
+          <div class="panel" style="position:sticky;top:84px">
+            <div class="pvc"><img id="pvImg" alt=""><div style="min-width:0"><b id="pvName">Your coin</b><div class="s" id="pvSym">$TICKER</div><div id="pvStock" style="margin-top:6px"></div><p id="pvDesc"></p></div></div>
+            <div class="f" style="margin-top:18px"><label for="fBuy">Dev buy (SOL)</label><input id="fBuy" type="number" min="0" step="0.01" value="0.1"><span class="hint">Tokens you buy at launch, before anyone else.</span></div>
+            <div class="bill" id="cost"></div>
+            <label class="agree"><input type="checkbox" id="fAgree"><span>I understand this is a meme coin. It isn't connected to any company, gives no shares or ownership, and memecoins are very risky.</span></label>
+            <button class="btn pri" id="launchBtn">Connect wallet to launch</button>
+            <ul class="prog" id="prog"></ul>
+            <div class="done" id="done"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="view" id="v-about">
+      <div class="about">
+        <div class="fly">
+          <h1>Hold $JEWPAD, get paid by every launch</h1>
+          <p>Every launch on JewPad pays a <span id="feeTxt">0.05</span> SOL fee. Every 10 minutes, those fees buy $JEWPAD. Half is burned and half is sent straight to holders' wallets. On top of that, $JEWPAD is a pump.fun Holder Rewards coin, so holders also get SOL from its trading fees several times an hour.</p>
+          <div class="figs">
+            <div class="stat"><span>Next holder drop</span><b id="fNext">10:00</b></div>
+            <div class="stat"><span>Last drop</span><b id="fLast" style="font-size:16px">Waiting for the first launch</b></div>
+            <div class="stat"><span>$JEWPAD sent to holders</span><b id="fDrop">0</b></div>
+            <div class="stat"><span>$JEWPAD burned</span><b id="fBurn">0</b></div>
+          </div>
+          <p class="mut" style="font-size:13px;margin:0 0 16px">To get drops, hold at least 0.2% of the $JEWPAD supply. Drops are split by how much you hold.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" id="buyJp" target="_blank" rel="noopener">Buy $JEWPAD</a><a class="btn" id="feeLink" target="_blank" rel="noopener">See the buyback wallet</a></div>
+        </div>
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><b>Make your coin</b><p>Name, ticker, image. Takes a few seconds.</p></li>
+          <li><b>Link a stock</b><p>Pick one of ours, type any Israeli ticker, or skip it.</p></li>
+          <li><b>Sign once</b><p>Connect Phantom, Solflare or Backpack and approve one transaction.</p></li>
+          <li><b>It's live</b><p>On pump.fun and on the board. Your fee buys $JEWPAD for holders in the next drop.</p></li>
+        </ol>
+        <h2 style="margin-bottom:12px">Rules</h2>
+        <ul class="rules">
+          <li>Coins on JewPad are meme coins. They aren't made, endorsed or approved by any company, and they don't represent shares, ownership or any claim on a company.</li>
+          <li>Stock charts are shown for reference only, from TradingView.</li>
+          <li>Your coin is a normal pump.fun coin. You're its creator and earn its pump.fun creator fees.</li>
+          <li>JewPad fee: <span id="feeTxt2">0.05</span> SOL per launch, shown before you sign. It buys $JEWPAD every 10 minutes: half is burned, half goes to holders with at least 0.2% of supply.</li>
+          <li>We never hold your funds or see your keys. You sign in your own wallet.</li>
+          <li>Memecoins are extremely risky. Most go to zero. Never use money you can't afford to lose.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<nav class="bnav">
+  <a href="#board" data-v="board"><svg><use href="#i-board"/></svg>Board</a>
+  <a href="#markets" data-v="markets"><svg><use href="#i-mk"/></svg>Markets</a>
+  <a href="#create" data-v="create" class="mid"><svg><use href="#i-plus"/></svg>Create</a>
+  <a href="#about" data-v="about"><svg><use href="#i-fire"/></svg>$JEWPAD</a>
+</nav>
+
+<div class="modal" id="coinModal"><div class="mbox" id="coinBox"></div></div>
+<div class="modal" id="walletModal"><div class="mbox" style="width:min(400px,100%)"><h2 style="font-size:19px">Connect a wallet</h2><p class="mut" style="margin:4px 0 16px;font-size:14px">JewPad never sees your keys. You approve everything in your wallet.</p><div class="wl" id="wl"></div><button class="btn sm" style="margin-top:14px" id="wClose">Cancel</button></div></div>
+<div id="toast" role="status"></div>
+
+<script src="vendor/web3.min.js"></script>
+<script>
+const C = window.JP, CO = window.JP_CO, W3 = window.solanaWeb3, $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => n == null || isNaN(n) ? "—" : n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + Math.round(n);
+const pct = (n) => n == null ? "—" : (n >= 0 ? "+" : "") + n.toFixed(1) + "%";
+const short = (a) => a ? a.slice(0, 4) + "…" + a.slice(-4) : "";
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 2200); }
+const conn = new W3.Connection(C.RPC, "confirmed");
+const SB = { u: C.SUPABASE_URL, h: { apikey: C.SUPABASE_KEY } };
+const BLOCKED = ["ESLT"]; // defence stocks stay off JewPad
+$("feeTxt").textContent = $("feeTxt2").textContent = C.FEE_SOL;
+if (C.FEE_WALLET) $("feeLink").href = "https://solscan.io/account/" + C.FEE_WALLET; else $("feeLink").style.display = "none";
+if (C.CA) { $("caTxt").textContent = "$JEWPAD " + short(C.CA); $("buyJp").href = "https://pump.fun/coin/" + C.CA; } else $("buyJp").style.display = "none";
+$("caPill").onclick = async () => { if (!C.CA) return toast("$JEWPAD CA drops soon"); try { await navigator.clipboard.writeText(C.CA); toast("$JEWPAD CA copied"); } catch (e) { toast(C.CA); } };
+$("footLinks").innerHTML = [C.X_URL ? `<a href="${esc(C.X_URL)}" target="_blank" rel="noopener">JewPad on X</a>` : "", "Not affiliated with any company. Not financial advice."].filter(Boolean).join("<br>");
+
+// stock helpers: stored as "TEVA" (listed), "TASE:LUMI" (any ticker) or "-" (none)
+function stockInfo(v) {
+  if (!v || v === "-" || v === "NONE") return null;
+  const c = CO.find((k) => k.t === v); if (c) return { key: c.t, t: c.t, x: c.x, n: c.n, label: c.t };
+  const [x, t] = v.includes(":") ? v.split(":") : ["NASDAQ", v];
+  const c2 = CO.find((k) => k.t === t && k.x === x); if (c2) return { key: c2.t, t: c2.t, x: c2.x, n: c2.n, label: c2.t };
+  return { key: x + ":" + t, t, x, n: x + ": " + t, label: (x === "TASE" ? "TASE:" : "") + t };
+}
+const ph = (sym) => `<span class="ph">${esc(sym).slice(0, 5)}</span>`;
+const tvUrl = (s, h) => `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(s.x + ":" + s.t)}&interval=D&hidesidetoolbar=1&hidetoptoolbar=${h ? 1 : 0}&symboledit=0&saveimage=0&toolbarbg=0d1015&theme=dark&style=${h ? 3 : 1}&timezone=Etc%2FUTC&locale=en`;
+
+// ---------- views ----------
+function route() {
+  let v = (location.hash || "#board").slice(1); const scrollMk = v === "markets"; if (scrollMk) v = "board";
+  if (!["board", "create", "about"].includes(v)) v = "board";
+  document.querySelectorAll(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("[data-v]").forEach((a) => a.classList.toggle("on", a.dataset.v === (scrollMk ? "markets" : v)));
+  if (scrollMk) setTimeout(() => $("markets").scrollIntoView({ behavior: "smooth", block: "start" }), 30); else scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+
+// ---------- wallet ----------
+let wallet = null, provider = null, holder = false;
+function providers() {
+  const list = [];
+  const p = window.phantom?.solana || (window.solana?.isPhantom ? window.solana : null); if (p) list.push(["Phantom", p]);
+  if (window.solflare?.isSolflare || window.solflare) list.push(["Solflare", window.solflare]);
+  if (window.backpack?.solana || window.backpack) list.push(["Backpack", window.backpack?.solana || window.backpack]);
+  return list;
+}
+function openWallets() {
+  const list = providers(), here = encodeURIComponent(location.href);
+  $("wl").innerHTML = list.length ? list.map(([n], i) => `<button class="btn" data-w="${i}">${n}</button>`).join("") :
+    `<p class="mut" style="font-size:14px;margin:0">No Solana wallet found in this browser.</p><a class="btn pri" href="https://phantom.app/ul/browse/${here}?ref=${here}">Open in Phantom app</a><a class="btn" href="https://phantom.com/download" target="_blank" rel="noopener">Get Phantom</a>`;
+  $("wl").querySelectorAll("[data-w]").forEach((b) => b.onclick = () => connectWith(list[+b.dataset.w][1]));
+  $("walletModal").classList.add("on");
+}
+$("wClose").onclick = () => $("walletModal").classList.remove("on");
+async function connectWith(p) {
+  try { const r = await p.connect(); provider = p; wallet = (r?.publicKey || p.publicKey).toString(); $("walletModal").classList.remove("on"); await afterConnect(); }
+  catch (e) { toast("Wallet connection cancelled"); }
+}
+async function afterConnect() {
+  holder = false;
+  if (C.CA) { try { const r = await conn.getParsedTokenAccountsByOwner(new W3.PublicKey(wallet), { mint: new W3.PublicKey(C.CA) }); holder = r.value.some((a) => (a.account.data.parsed.info.tokenAmount.uiAmount || 0) > 0); } catch (e) {} }
+  $("connectBtn").textContent = short(wallet); updLaunchBtn(); cost();
+  toast("Wallet connected");
+}
+$("connectBtn").onclick = () => wallet ? (provider?.disconnect?.(), wallet = null, provider = null, $("connectBtn").textContent = "Connect wallet", updLaunchBtn()) : openWallets();
+
+// ---------- create form ----------
+let customImg = null, symOk = null, touched = false;
+const mode = () => document.querySelector('input[name="sm"]:checked').value;
+const cleanSym = (v) => v.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 10);
+$("stockSel").innerHTML = `<option value="">Pick a company...</option>` + CO.map((c) => `<option value="${c.t}">${esc(c.n)} (${c.t})</option>`).join("");
+function curStock() {
+  const m = mode();
+  if (m === "list") { const c = CO.find((k) => k.t === $("stockSel").value); return c ? { store: c.t, t: c.t, x: c.x, n: c.n, c } : null; }
+  if (m === "any") { const t = cleanSym($("anyT").value), x = $("anyEx").value; if (!t || BLOCKED.includes(t)) return null; return { store: x + ":" + t, t, x, n: $("anyN").value.trim() || x + ": " + t }; }
+  return null;
+}
+function stockValid() { const m = mode(); return m === "none" || !!curStock(); }
+function lockText() { const s = curStock(); return s ? `Meme coin inspired by ${s.n}. Not affiliated with or endorsed by the company. No shares or ownership. Launched on JewPad.` : "Meme coin. No shares or ownership. Launched on JewPad."; }
+function onStock() {
+  const m = mode();
+  ["list", "any", "none"].forEach((k) => $("sb-" + k).classList.toggle("on", k === m));
+  const s = curStock();
+  if (m === "any") {
+    const t = cleanSym($("anyT").value);
+    if (BLOCKED.includes(t)) { $("tvp").hidden = false; $("tvp").innerHTML = `<p class="mut" style="margin:0;padding:12px;font-size:13px">Defence stocks aren't available on JewPad.</p>`; }
+    else if (s) { $("tvp").hidden = false; clearTimeout(onStock._t); onStock._t = setTimeout(() => { $("tvp").innerHTML = `<iframe src="${tvUrl(s, 1)}" title="stock chart preview" loading="lazy"></iframe>`; }, 600); }
+    else $("tvp").hidden = true;
+  }
+  if (m === "list" && s && !touched) { $("fName").value = s.n.replace(/\.com$/i, "").split(" ")[0] + " Moon"; $("fSym").value = s.t; $("fDesc").value = `A meme coin for ${s.n} fans. ${s.c.s}, out of ${s.c.c}.`; checkSym(); }
+  $("fLock").textContent = 'We add: "' + lockText() + '"';
+  if (!customImg) drawCard(); pv(); updLaunchBtn();
+}
+document.querySelectorAll('input[name="sm"]').forEach((r) => r.onchange = onStock);
+["stockSel", "anyEx"].forEach((i) => $(i).onchange = onStock);
+["anyT", "anyN"].forEach((i) => $(i).oninput = onStock);
+function drawCard() {
+  const g = $("cv").getContext("2d"), S = 1000;
+  if (customImg) { g.clearRect(0, 0, S, S); const s = Math.max(S / customImg.width, S / customImg.height); g.drawImage(customImg, (S - customImg.width * s) / 2, (S - customImg.height * s) / 2, customImg.width * s, customImg.height * s); return pvImg(); }
+  const st = curStock(), sym = cleanSym($("fSym").value) || (st ? st.t : "JEWPAD"), col = st?.c?.col || "#4d8bff";
+  g.fillStyle = "#07080b"; g.fillRect(0, 0, S, S);
+  const rg = g.createRadialGradient(820, 160, 0, 820, 160, 760); rg.addColorStop(0, col + "99"); rg.addColorStop(1, "transparent"); g.fillStyle = rg; g.fillRect(0, 0, S, S);
+  g.strokeStyle = "rgba(255,255,255,.05)"; g.lineWidth = 2; for (let i = 0; i <= S; i += 62) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.moveTo(0, i); g.lineTo(S, i); g.stroke(); }
+  g.strokeStyle = "#22c58b"; g.lineWidth = 16; g.lineJoin = g.lineCap = "round"; g.beginPath(); [[90, 780], [240, 720], [360, 750], [500, 610], [620, 650], [760, 490], [910, 400]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  let fs = 290; g.font = `800 ${fs}px Inter`; const txt = "$" + sym; while (g.measureText(txt).width > 860 && fs > 70) { fs -= 10; g.font = `800 ${fs}px Inter`; }
+  g.fillText(txt, S / 2, 360);
+  g.font = "600 52px Inter"; g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(($("fName").value.trim() || (st ? st.n : "on JewPad")).slice(0, 28), S / 2, 545);
+  g.font = "500 34px 'JB Mono'"; g.fillStyle = "#8fb4ff"; g.fillText(st ? st.x + ": " + st.t : "jewpad", S / 2, 900);
+  pvImg();
+}
+function pvImg() { clearTimeout(pvImg._t); pvImg._t = setTimeout(() => { $("pvImg").src = $("cv").toDataURL("image/jpeg", .7); }, 120); }
+$("upBtn").onclick = () => $("upFile").click();
+$("autoBtn").onclick = () => { customImg = null; drawCard(); };
+$("upFile").onchange = () => { const f = $("upFile").files[0]; if (!f) return; if (f.size > 8e6) return toast("Image too big (max 8MB)"); const im = new Image(); im.onload = () => { customImg = im; drawCard(); }; im.src = URL.createObjectURL(f); };
+function pv() {
+  $("pvName").textContent = $("fName").value.trim() || "Your coin";
+  $("pvSym").textContent = "$" + (cleanSym($("fSym").value) || "TICKER");
+  const s = curStock(); $("pvStock").innerHTML = s ? `<span class="chip">${esc(s.x)}: ${esc(s.t)}</span>` : `<span class="chip none">No stock linked</span>`;
+  $("pvDesc").textContent = $("fDesc").value.trim() || "Your description shows here.";
+}
+async function checkSym() { return; }
+async function _unusedCheckSym() {
+  const sym = cleanSym($("fSym").value); clearTimeout(checkSym._t);
+  if (!sym) { symOk = null; $("symState").textContent = ""; return updLaunchBtn(); }
+  symOk = null; $("symState").className = "mut"; $("symState").textContent = "Checking...";
+  checkSym._t = setTimeout(async () => {
+    try { const r = await fetch(`${SB.u}/rest/v1/jewpad_launches?select=mint&symbol=ilike.${sym}&limit=1`, { headers: SB.h }); const d = r.ok ? await r.json() : []; if (cleanSym($("fSym").value) !== sym) return; symOk = !d.length; }
+    catch (e) { symOk = true; }
+    $("symState").className = symOk ? "up" : "dn"; $("symState").textContent = symOk ? `$${sym} is free on JewPad` : `$${sym} is already taken on JewPad. Try another.`;
+    updLaunchBtn();
+  }, 350);
+}
+$("fSym").addEventListener("input", () => { $("fSym").value = cleanSym($("fSym").value); touched = true; checkSym(); if (!customImg) drawCard(); pv(); updLaunchBtn(); });
+["fName", "fDesc"].forEach((i) => $(i).addEventListener("input", () => { touched = true; if (!customImg && i === "fName") drawCard(); pv(); updLaunchBtn(); }));
+$("fBuy").addEventListener("input", cost);
+$("fAgree").onchange = updLaunchBtn;
+function cost() {
+  const buy = Math.max(0, +$("fBuy").value || 0), fee = C.FEE_WALLET ? C.FEE_SOL : 0;
+  const rows = [["Dev buy", buy.toFixed(3) + " SOL"], ["PumpPortal fee, 0.5% of dev buy", (buy * .005).toFixed(4) + " SOL"], ["Network and rent, roughly", "0.025 SOL"], ["JewPad fee, buys $JEWPAD for holders", fee ? fee.toFixed(3) + " SOL" : "free in beta"], ["You pay about", (buy * 1.005 + .025 + fee).toFixed(3) + " SOL"]];
+  $("cost").innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("");
+}
+function updLaunchBtn() {
+  const b = $("launchBtn"), sym = cleanSym($("fSym").value);
+  if (!wallet) { b.textContent = "Connect wallet to launch"; b.disabled = false; return; }
+  const why = !$("fName").value.trim() ? "Add a name" : !sym ? "Add a ticker" : !stockValid() ? (mode() === "list" ? "Pick a company or choose No stock" : "Add the stock ticker") : null;
+  b.textContent = why || `Launch $${sym}`;
+  b.disabled = !!why || !$("fAgree").checked;
+}
+
+// ---------- launch ----------
+const STEPS = ["Uploading image and details", "Building your transaction", "Approve in your wallet", "Sending to Solana", "Confirming"];
+function prog(i, state, msg) {
+  $("prog").classList.add("on");
+  $("prog").innerHTML = STEPS.map((s, k) => `<li class="${k < i ? "ok" : k === i ? state : ""}"><i></i>${k === i && msg ? esc(msg) : s}</li>`).join("");
+}
+async function saveLaunch(row) {
+  const st = row.stock, alt = st.includes(":") ? st.split(":")[1] : "-";
+  for (const s of [st, alt, "-"]) {
+    try { const r = await fetch(SB.u + "/rest/v1/jewpad_launches", { method: "POST", headers: Object.assign({ "Content-Type": "application/json", Prefer: "return=minimal" }, SB.h), body: JSON.stringify(Object.assign({}, row, { stock: s })) }); if (r.ok || r.status === 409) return; } catch (e) {}
+  }
+}
+async function launch() {
+  if (!wallet) return openWallets();
+  const name = $("fName").value.trim().slice(0, 32), sym = cleanSym($("fSym").value);
+  if (!name || !sym || !stockValid() || !$("fAgree").checked) return;
+  const st = curStock(), buy = Math.max(0, +$("fBuy").value || 0);
+  const desc = ($("fDesc").value.trim() + "\n\n" + lockText()).slice(0, 500);
+  $("launchBtn").disabled = true; $("done").classList.remove("on");
+  let step = 0;
+  try {
+    prog(0, "do");
+    const mint = W3.Keypair.generate(), mk = mint.publicKey.toBase58();
+    const blob = await new Promise((r) => $("cv").toBlob(r, "image/png"));
+    const put = async (path, body, type) => { const r = await fetch(SB.u + "/storage/v1/object/jewpad/" + path, { method: "POST", headers: Object.assign({ "Content-Type": type, "x-upsert": "false" }, SB.h), body }); if (!r.ok) throw new Error("Couldn't upload your coin details. Try again."); return SB.u + "/storage/v1/object/public/jewpad/" + path; };
+    const image = await put(mk + ".png", blob, "image/png");
+    const meta = { name, symbol: sym, description: desc, image, showName: true, createdOn: "https://" + C.SITE, twitter: $("fX").value.trim() || undefined, telegram: $("fTg").value.trim() || undefined, website: $("fWeb").value.trim() || "https://" + C.SITE };
+    const uri = await put(mk + ".json", new Blob([JSON.stringify(meta)], { type: "application/json" }), "application/json");
+    step = 1; prog(1, "do");
+    const r = await fetch("https://pumpportal.fun/api/trade-local", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ publicKey: wallet, action: "create", tokenMetadata: { name, symbol: sym, uri }, mint: mk, denominatedInSol: "true", amount: buy, slippage: 10, priorityFee: 0.0005, pool: "pump" }) });
+    if (r.status !== 200) throw new Error("Couldn't build the launch transaction. Try again in a moment.");
+    let tx = W3.VersionedTransaction.deserialize(new Uint8Array(await r.arrayBuffer()));
+    let feeTx = null;
+    if (C.FEE_WALLET && C.FEE_SOL > 0) {
+      const transfer = W3.SystemProgram.transfer({ fromPubkey: new W3.PublicKey(wallet), toPubkey: new W3.PublicKey(C.FEE_WALLET), lamports: Math.round(C.FEE_SOL * 1e9) });
+      const alts = (await Promise.all(tx.message.addressTableLookups.map((l) => conn.getAddressLookupTable(l.accountKey)))).map((x) => x.value).filter(Boolean);
+      const msg = W3.TransactionMessage.decompile(tx.message, { addressLookupTableAccounts: alts });
+      msg.instructions.push(transfer);
+      const merged = new W3.VersionedTransaction(msg.compileToV0Message(alts));
+      if (merged.serialize().length <= 1232) tx = merged;
+      else { const bh = await conn.getLatestBlockhash(); feeTx = new W3.VersionedTransaction(new W3.TransactionMessage({ payerKey: new W3.PublicKey(wallet), recentBlockhash: bh.blockhash, instructions: [transfer] }).compileToV0Message()); }
+    }
+    tx.sign([mint]);
+    step = 2; prog(2, "do");
+    let sig;
+    if (provider.signAndSendTransaction) { const res = await provider.signAndSendTransaction(tx); sig = res.signature || res; step = 3; prog(3, "do"); }
+    else { const signed = await provider.signTransaction(tx); step = 3; prog(3, "do"); sig = await conn.sendRawTransaction(signed.serialize(), { skipPreflight: true, maxRetries: 3 }); }
+    if (feeTx) { try { if (provider.signAndSendTransaction) await provider.signAndSendTransaction(feeTx); else { const s2 = await provider.signTransaction(feeTx); await conn.sendRawTransaction(s2.serialize()); } } catch (e) {} }
+    step = 4; prog(4, "do");
+    let ok = false; for (let k = 0; k < 40 && !ok; k++) { await new Promise((z) => setTimeout(z, 1500)); const s = (await conn.getSignatureStatuses([sig])).value[0]; if (s?.err) throw new Error("The transaction failed on-chain. You weren't charged the dev buy."); if (s && (s.confirmationStatus === "confirmed" || s.confirmationStatus === "finalized")) ok = true; }
+    prog(5, "ok");
+    const ca = mk;
+    await saveLaunch({ mint: ca, name, symbol: sym, stock: st ? st.store : "-", creator: wallet, holder, sig: String(sig) });
+    const post = encodeURIComponent(st ? `Just launched $${sym} on JewPad 🇮🇱\n\nIt trades right next to the real ${st.t} stock chart.\n\nCA: ${ca}\n\n${C.SITE}` : `Just launched $${sym} on JewPad 🇮🇱\n\nCA: ${ca}\n\n${C.SITE}`);
+    $("done").innerHTML = `<b style="font-size:16px">$${esc(sym)} is live${ok ? "" : " (still confirming)"} 🎉</b><code>${ca}</code><div class="cta"><a class="btn pri sm" href="https://pump.fun/coin/${ca}" target="_blank" rel="noopener">Open on pump.fun</a><button class="btn sm" id="dCopy">Copy CA</button><a class="btn sm" href="https://x.com/intent/post?text=${post}" target="_blank" rel="noopener">Post on X</a><a class="btn sm" href="https://solscan.io/tx/${esc(sig)}" target="_blank" rel="noopener">Transaction</a></div>`;
+    $("done").classList.add("on"); $("dCopy").onclick = async () => { try { await navigator.clipboard.writeText(ca); toast("CA copied"); } catch (e) { toast(ca); } };
+    setTimeout(loadBoard, 4000);
+  } catch (e) {
+    const m = /reject|denied|cancel/i.test(e?.message || "") ? "You cancelled in your wallet. Nothing was sent." : (e?.message || "Something went wrong. Try again.");
+    prog(step, "err", m);
+  } finally { updLaunchBtn(); }
+}
+$("launchBtn").onclick = launch;
+
+// ---------- board ----------
+let rows = [], sortBy = "top", mkFilter = null;
+async function loadBoard() {
+  try { const r = await fetch(SB.u + "/rest/v1/jewpad_launches?select=mint,name,symbol,stock,holder,created_at&order=created_at.desc&limit=1000", { headers: SB.h }); rows = r.ok ? await r.json() : []; } catch (e) { rows = []; }
+  const seen = new Set(); rows = rows.filter((x) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x.mint) && !seen.has(x.mint) && seen.add(x.mint));
+  rows.forEach((x) => x.si = stockInfo(x.stock));
+  for (let i = 0; i < rows.length; i += 30) {
+    const batch = rows.slice(i, i + 30);
+    try { const d = await (await fetch("https://api.dexscreener.com/tokens/v1/solana/" + batch.map((x) => x.mint).join(","))).json();
+      batch.forEach((x) => { const p = d.filter((p) => p.baseToken.address === x.mint).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0]; if (p) Object.assign(x, { mc: p.marketCap || p.fdv, vol: p.volume?.h24, ch: p.priceChange?.h24, img: p.info?.imageUrl, live: true }); });
+    } catch (e) {}
+  }
+  rows.forEach((x) => { if (!x.img) x.img = `${SB.u}/storage/v1/object/public/jewpad/${x.mint}.png`; });
+  $("sLaunch").textContent = rows.length;
+  $("sVol").textContent = fmt(rows.reduce((a, x) => a + (x.vol || 0), 0));
+  drawAll();
+}
+const img = (x) => `<img src="${esc(x.img)}" alt="" loading="lazy" data-s="${esc(x.symbol.slice(0, 5))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:this.dataset.s}))">`;
+const age = (t) => { const h = (Date.now() - Date.parse(t)) / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + "m" : h < 48 ? Math.round(h) + "h" : Math.round(h / 24) + "d"; };
+function filtered() {
+  const q = $("q").value.trim().toLowerCase();
+  return rows.filter((x) => (!mkFilter || x.si?.key === mkFilter) && (!q || (x.name + " " + x.symbol + " " + x.stock + " " + (x.si?.n || "") + " " + x.mint).toLowerCase().includes(q)));
+}
+function drawAll() { drawTrend(); drawBoard(); drawMarkets(); }
+function drawTrend() {
+  const list = rows.slice().sort((a, b) => (b.vol || 0) - (a.vol || 0) || (b.mc || 0) - (a.mc || 0) || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 6);
+  $("trend").innerHTML = list.length ? list.map((x) => `<button class="tc" data-m="${esc(x.mint)}">${img(x)}<div style="min-width:0;flex:1"><b>${esc(x.name)}</b><div class="s">$${esc(x.symbol)}</div><div style="margin-top:4px">${x.si ? `<span class="chip">${esc(x.si.label)}</span>` : ""}</div><div class="m"><span>${fmt(x.mc)}</span><span class="${x.ch >= 0 ? "up" : "dn"}">${pct(x.ch)}</span></div></div></button>`).join("")
+    : `<a class="tc empty" href="#create">No coins yet. Launch the first one.</a>`;
+  $("trend").querySelectorAll("[data-m]").forEach((b) => b.onclick = () => openCoin(b.dataset.m));
+}
+function drawBoard() {
+  let list = filtered();
+  if (sortBy === "top") list.sort((a, b) => ((b.mc || 0) - (a.mc || 0)) || Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (sortBy === "gain") list.sort((a, b) => (b.ch ?? -999) - (a.ch ?? -999));
+  if (sortBy === "new") list.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (sortBy === "linked") list = list.filter((x) => x.si).sort((a, b) => (b.mc || 0) - (a.mc || 0));
+  const f = $("filt"); f.classList.toggle("on", !!mkFilter);
+  if (mkFilter) { const s = stockInfo(mkFilter.includes(":") ? mkFilter : mkFilter); $("filtTxt").textContent = "Showing the " + (s?.n || mkFilter) + " market"; }
+  if (!list.length) {
+    $("board").innerHTML = mkFilter ? `<div class="empty">No coins in this market yet. <a href="#create" id="firstIn">Launch the first one.</a></div>` : $("q").value ? `<div class="empty">Nothing matches that search.</div>` : `<div class="empty">No coins yet. <a href="#create">Launch the first one.</a></div>`;
+    const fi = $("firstIn"); if (fi) fi.onclick = () => { const c = CO.find((k) => k.t === mkFilter); if (c) { document.querySelector('input[name="sm"][value="list"]').checked = true; $("stockSel").value = c.t; touched = false; onStock(); } };
+    return;
+  }
+  $("board").innerHTML = `<div class="row head"><div>#</div><div>Coin</div><div>Stock</div><div>Market cap</div><div>24h</div><div>Volume</div><div>Age</div></div>` + list.map((x, i) =>
+    `<div class="row" data-m="${esc(x.mint)}" tabindex="0"><div class="rk">${i + 1}</div><div class="coin">${img(x)}<div style="min-width:0"><b>${esc(x.name)}</b><small>$${esc(x.symbol)}</small></div></div><div>${x.si ? `<span class="chip">${esc(x.si.label)}</span>` : `<span class="mut">—</span>`}</div><div class="num">${fmt(x.mc)}</div><div class="num ${x.ch >= 0 ? "up" : "dn"}">${pct(x.ch)}</div><div class="num">${fmt(x.vol)}</div><div class="num mut">${age(x.created_at)}</div></div>`).join("");
+  $("board").querySelectorAll(".row[data-m]").forEach((r) => { r.onclick = () => openCoin(r.dataset.m); r.onkeydown = (e) => { if (e.key === "Enter") openCoin(r.dataset.m); }; });
+}
+function drawMarkets() {
+  const m = new Map();
+  CO.forEach((c) => m.set(c.t, { key: c.t, t: c.t, n: c.n, sub: c.s, x: c.x, coins: 0, mc: 0 }));
+  rows.forEach((x) => { if (!x.si) return; const e = m.get(x.si.key) || { key: x.si.key, t: x.si.t, n: x.si.n, sub: x.si.x, x: x.si.x, coins: 0, mc: 0 }; e.coins++; e.mc += x.mc || 0; m.set(x.si.key, e); });
+  const list = [...m.values()].sort((a, b) => b.mc - a.mc || b.coins - a.coins);
+  $("mkl").innerHTML = list.map((e) => `<button class="mr ${mkFilter === e.key ? "on" : ""}" data-k="${esc(e.key)}"><span><span class="t">${esc(e.x === "TASE" ? "TASE:" + e.t : e.t)}</span> <b>${esc(e.n)}</b></span><span class="n">${e.coins} coin${e.coins === 1 ? "" : "s"}</span><small>${esc(e.sub)}</small><small class="n num">${e.mc ? fmt(e.mc) : ""}</small></button>`).join("")
+    + `<div style="padding:12px 16px;font-size:12px" class="mut">Not listed? Any Israeli ticker works. <a href="#create" id="anyLink" style="color:var(--blue)">Launch on any stock</a>.</div>`;
+  $("mkl").querySelectorAll(".mr").forEach((b) => b.onclick = () => { mkFilter = mkFilter === b.dataset.k ? null : b.dataset.k; drawBoard(); drawMarkets(); if (innerWidth < 1100 && mkFilter) $("board").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $("anyLink").onclick = () => { document.querySelector('input[name="sm"][value="any"]').checked = true; onStock(); };
+}
+$("filtX").onclick = () => { mkFilter = null; drawBoard(); drawMarkets(); };
+$("q").addEventListener("input", () => { if (location.hash && location.hash !== "#board") location.hash = "#board"; drawBoard(); });
+$("tabs").querySelectorAll("button").forEach((b) => b.onclick = () => { sortBy = b.dataset.s; $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); drawBoard(); });
+function openCoin(m) {
+  const x = rows.find((r) => r.mint === m); if (!x) return; const s = x.si;
+  const dex = `<div class="c"><div class="t"><span>$${esc(x.symbol)} on Solana</span><span class="mut">Meme coin</span></div><iframe src="https://dexscreener.com/solana/${esc(x.mint)}?embed=1&theme=dark&info=0&trades=0" title="coin chart" loading="lazy"></iframe></div>`;
+  const stk = s ? `<div class="c"><div class="t"><span>${esc(s.n)}, ${esc(s.x)}: ${esc(s.t)}</span><span class="mut">Real stock</span></div><iframe src="${tvUrl(s)}" title="stock chart" loading="lazy"></iframe></div>` : "";
+  $("coinBox").innerHTML = `<div class="mhead"><div class="coin">${img(x)}<div style="min-width:0"><b>${esc(x.name)}</b><small>$${esc(x.symbol)}, ${fmt(x.mc)} market cap</small></div></div><div class="sp"></div><a class="btn pri sm" href="https://pump.fun/coin/${esc(x.mint)}" target="_blank" rel="noopener">Buy on pump.fun</a><button class="btn sm" id="mCopy">Copy CA</button><button class="btn sm" id="mClose">Close</button></div>
+  <div class="charts ${s ? "" : "one"}">${stk}${dex}</div>
+  <p class="mut" style="font-size:12px;margin:12px 0 0">$${esc(x.symbol)} is a meme coin.${s ? ` It isn't connected to ${esc(s.n)} and gives no shares or ownership. Stock chart from TradingView, for reference only.` : " It gives no shares or ownership."}</p>`;
+  $("coinModal").classList.add("on");
+  $("mClose").onclick = () => $("coinModal").classList.remove("on");
+  $("mCopy").onclick = async () => { try { await navigator.clipboard.writeText(x.mint); toast("CA copied"); } catch (e) { toast(x.mint); } };
+}
+$("coinModal").onclick = (e) => { if (e.target.id === "coinModal") $("coinModal").classList.remove("on"); };
+addEventListener("keydown", (e) => { if (e.key === "Escape") { $("coinModal").classList.remove("on"); $("walletModal").classList.remove("on"); } });
+
+// ---------- holder drops ----------
+const big = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(Math.round(n));
+function tick() { const ms = 600000, left = ms - (Date.now() % ms), t = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`; $("sNext").textContent = $("fNext").textContent = t; }
+async function loadDrops() {
+  try {
+    const r = await fetch(SB.u + "/rest/v1/jewpad_drops?select=burned,dropped,holders,created_at&order=created_at.desc&limit=5000", { headers: SB.h }); if (!r.ok) return;
+    const d = await r.json(); if (!d.length) return;
+    const dropped = d.reduce((a, x) => a + (+x.dropped || 0), 0), burned = d.reduce((a, x) => a + (+x.burned || 0), 0);
+    $("sDrop").textContent = $("fDrop").textContent = big(dropped); $("fBurn").textContent = big(burned);
+    const l = d[0], mins = Math.max(1, Math.round((Date.now() - Date.parse(l.created_at)) / 60000));
+    $("fLast").textContent = `${big(+l.dropped)} $JEWPAD to ${l.holders} holders, ${mins < 60 ? mins + "m" : Math.round(mins / 60) + "h"} ago`;
+  } catch (e) {}
+}
+tick(); setInterval(tick, 1000); loadDrops(); setInterval(() => !document.hidden && loadDrops(), 60000);
+
+route(); cost(); onStock(); updLaunchBtn(); drawMarkets(); document.fonts.ready.then(() => !customImg && drawCard()); loadBoard(); setInterval(() => !document.hidden && loadBoard(), 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "jewpad-drops",
+  "private": true,
+  "type": "module",
+  "main": "drops.js",
+  "scripts": { "start": "node drops.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@solana/spl-token": "^0.4.9",
+    "@solana/web3.js": "^1.98.0",
+    "bs58": "^6.0.0"
+  }
+}
