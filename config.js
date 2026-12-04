@@ -4,7 +4,7 @@ window.JP = {
   CA: "",                                   // $JEWPAD contract address
   X_URL: "https://x.com/jewpadsol",
   SITE: "jewpad.live",
-  FEE_WALLET: "",                           // public address that receives launch fees (the drops bot spends it)
+  FEE_WALLET: "79oMNb2qzZtH2KajPbA42w1t4LsSSenFAbAbtE2nPA7g",                           // public address that receives launch fees (the drops bot spends it)
   FEE_SOL: 0.05,
   RPC: "https://solana-rpc.publicnode.com",
   SUPABASE_URL: "https://aghdonrkjvyzkzreyhja.supabase.co",
