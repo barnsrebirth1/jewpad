@@ -2,7 +2,9 @@
 // 1. Launch fees sitting in the fee wallet buy $JEWPAD, and 100% of it is burned.
 // 2. $JEWPAD's pump.fun creator fees are claimed and paid out in SOL to holders
 //    of at least MIN_HOLD_PCT of supply, split by bag size. The dev keeps none.
-// The fee wallet must be $JEWPAD's creator (or its creator-fee recipient).
+// Two wallets: the burn wallet (WALLET_SECRET) gets launch fees; the creator wallet (CREATOR_SECRET)
+// launched $JEWPAD, so its creator fees build up there and holders are paid from it.
+// Without CREATOR_SECRET, one wallet does both jobs.
 import {
   Connection, Keypair, PublicKey, VersionedTransaction, Transaction, ComputeBudgetProgram, LAMPORTS_PER_SOL, SystemProgram,
 } from "@solana/web3.js";
@@ -28,14 +30,15 @@ const RENT_MIN = 890880; // lamports an empty account needs before it can receiv
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function loadWallet() {
-  const s = env("WALLET_SECRET");
+function loadWallet(name = "WALLET_SECRET") {
+  const s = env(name);
   if (!s) return null;
   return Keypair.fromSecretKey(s.startsWith("[") ? Uint8Array.from(JSON.parse(s)) : bs58.decode(s));
 }
 
 const conn = new Connection(RPC, "confirmed");
 const wallet = loadWallet();
+const creator = loadWallet("CREATOR_SECRET") || wallet;
 let mint, tokenProgram, decimals;
 
 async function setup() {
@@ -83,11 +86,11 @@ async function buyJewpad(sol) {
 async function claimCreatorFees() {
   const r = await fetch(env("PUMPPORTAL_URL", "https://pumpportal.fun/api/trade-local"), {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ publicKey: wallet.publicKey.toBase58(), action: "collectCreatorFee", priorityFee: 0.00005, pool: "pump" }),
+    body: JSON.stringify({ publicKey: creator.publicKey.toBase58(), action: "collectCreatorFee", priorityFee: 0.00005, pool: "pump" }),
   });
   if (r.status !== 200) throw new Error("Creator fee claim failed: " + r.status + " " + (await r.text()).slice(0, 200));
   const tx = VersionedTransaction.deserialize(new Uint8Array(await r.arrayBuffer()));
-  tx.sign([wallet]);
+  tx.sign([creator]);
   return sendAndConfirm(tx);
 }
 
@@ -115,7 +118,7 @@ export async function snapshot() {
   const out = [];
   for (const [owner, v] of byOwner) {
     if (v.total < min) continue;
-    if (EXCLUDE.has(owner) || (wallet && owner === wallet.publicKey.toBase58())) continue;
+    if (EXCLUDE.has(owner) || (wallet && owner === wallet.publicKey.toBase58()) || (creator && owner === creator.publicKey.toBase58())) continue;
     if (!PublicKey.isOnCurve(new PublicKey(owner).toBytes())) continue;
     out.push({ owner, dest: v.best, amount: v.total });
   }
@@ -190,11 +193,12 @@ async function round() {
     }
   }
 
-  // 2. creator fees -> SOL to holders
-  const before = await lamports();
+  // 2. creator fees -> SOL to holders (paid from the creator wallet)
+  const cLamports = () => conn.getBalance(creator.publicKey);
+  const before = await cLamports();
   if (DRY_RUN) { log("DRY RUN: skipping creator fee claim and payouts."); return; }
   try { sigs.push(await claimCreatorFees()); await sleep(1500); } catch (e) { log(e.message); }
-  const claimed = (await lamports()) - before;
+  const claimed = (await cLamports()) - before;
   let paid = 0, sent = 0;
   const s = await snapshot();
   const batches = Math.ceil(s.holders.length / PER_TX);
@@ -206,9 +210,9 @@ async function round() {
     shares = shares.filter((h, i) => h.share >= 5000n && ((infos[i]?.lamports || 0) + Number(h.share) >= RENT_MIN));
     for (let i = 0; i < shares.length; i += PER_TX) {
       const batch = shares.slice(i, i + PER_TX);
-      const tx = new Transaction({ feePayer: wallet.publicKey, recentBlockhash: await bh() }).add(cu);
-      batch.forEach((h) => tx.add(SystemProgram.transfer({ fromPubkey: wallet.publicKey, toPubkey: new PublicKey(h.owner), lamports: h.share })));
-      tx.sign(wallet);
+      const tx = new Transaction({ feePayer: creator.publicKey, recentBlockhash: await bh() }).add(cu);
+      batch.forEach((h) => tx.add(SystemProgram.transfer({ fromPubkey: creator.publicKey, toPubkey: new PublicKey(h.owner), lamports: h.share })));
+      tx.sign(creator);
       try { sigs.push(await sendAndConfirm(tx)); sent += batch.length; paid += batch.reduce((a, h) => a + Number(h.share), 0); }
       catch (e) { log("Payout batch failed, that SOL rolls into the next round:", e.message); }
     }
@@ -219,16 +223,19 @@ async function round() {
 }
 
 async function main() {
-  const expect = env("FEE_WALLET");
-  if (wallet && expect && wallet.publicKey.toBase58() !== expect) { log(`WALLET_SECRET is the key for ${wallet.publicKey.toBase58()}, not the fee wallet ${expect}. Paste the fee wallet's key.`); process.exit(1); }
+  const expect = env("FEE_WALLET"), expectC = env("CREATOR_WALLET");
+  if (wallet && expect && wallet.publicKey.toBase58() !== expect) { log(`WALLET_SECRET is the key for ${wallet.publicKey.toBase58()}, not the burn wallet ${expect}. Paste the burn wallet's key.`); process.exit(1); }
+  if (expectC && creator === wallet && env("CREATOR_SECRET") === "") log(`CREATOR_SECRET isn't set yet, so the burn wallet also does the creator payouts.`);
+  else if (expectC && creator.publicKey.toBase58() !== expectC) { log(`CREATOR_SECRET is the key for ${creator.publicKey.toBase58()}, not the creator wallet ${expectC}. Paste the creator wallet's key.`); process.exit(1); }
   if (process.argv.includes("--check")) {
     if (!wallet) { log("WALLET_SECRET isn't set."); process.exit(1); }
-    log(`Key OK: WALLET_SECRET matches the fee wallet ${wallet.publicKey.toBase58()}`);
+    log(`Key OK: WALLET_SECRET matches the burn wallet ${wallet.publicKey.toBase58()}`);
+    if (creator !== wallet) log(`Key OK: CREATOR_SECRET matches the creator wallet ${creator.publicKey.toBase58()}`);
     // ask PumpPortal for a creator-fee claim transaction, but don't send it
-    const r = await fetch(env("PUMPPORTAL_URL", "https://pumpportal.fun/api/trade-local"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ publicKey: wallet.publicKey.toBase58(), action: "collectCreatorFee", priorityFee: 0.00005, pool: "pump" }) });
+    const r = await fetch(env("PUMPPORTAL_URL", "https://pumpportal.fun/api/trade-local"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ publicKey: creator.publicKey.toBase58(), action: "collectCreatorFee", priorityFee: 0.00005, pool: "pump" }) });
     if (r.status === 200) { const tx = VersionedTransaction.deserialize(new Uint8Array(await r.arrayBuffer())); log(`Claim call OK: PumpPortal built a creator-fee claim (${tx.message.compiledInstructions.length} instructions). Not sent.`); }
     else log(`Claim call answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
-    log("SOL balance:", (await conn.getBalance(wallet.publicKey)) / LAMPORTS_PER_SOL);
+    log("Burn wallet SOL:", (await conn.getBalance(wallet.publicKey)) / LAMPORTS_PER_SOL, creator !== wallet ? "Creator wallet SOL: " + (await conn.getBalance(creator.publicKey)) / LAMPORTS_PER_SOL : "");
     return;
   }
   if (!MINT) { log("JEWPAD_MINT isn't set yet, nothing to do."); return; }

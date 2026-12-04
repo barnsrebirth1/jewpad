@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:image" content="https://jewpad.live/assets/icon.png">
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script src="companies.js?v=2"></script>
 <style>
 @font-face { font-family: Inter; src: url(assets/fonts/inter-var.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -436,7 +436,7 @@ details[open] summary { margin-bottom: 12px; }
             <div class="stat"><span>$JEWPAD burned</span><b id="fBurn">0</b></div>
           </div>
           <p class="mut" style="font-size:13px;margin:0 0 16px">To get paid, hold at least 0.2% of the $JEWPAD supply. Payouts are split by how much you hold.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" id="buyJp" target="_blank" rel="noopener">Buy $JEWPAD</a><a class="btn" id="feeLink" target="_blank" rel="noopener">See the burn wallet</a></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" id="buyJp" target="_blank" rel="noopener">Buy $JEWPAD</a><a class="btn" id="feeLink" target="_blank" rel="noopener">See the burn wallet</a><a class="btn" id="payLink" target="_blank" rel="noopener">See the payout wallet</a></div>
         </div>
         <h2>How it works</h2>
         <ol class="steps">
@@ -482,6 +482,7 @@ const SB = { u: C.SUPABASE_URL, h: { apikey: C.SUPABASE_KEY } };
 const BLOCKED = ["ESLT"]; // defence stocks stay off JewPad
 $("feeTxt").textContent = $("feeTxt2").textContent = C.FEE_SOL;
 if (C.FEE_WALLET) ["feeLink", "burnLink", "burnLink2"].forEach((i) => $(i).href = "https://solscan.io/account/" + C.FEE_WALLET); else ["feeLink", "burnLink", "burnLink2"].forEach((i) => $(i).style.display = "none");
+if (C.CREATOR_WALLET) $("payLink").href = "https://solscan.io/account/" + C.CREATOR_WALLET; else $("payLink").style.display = "none";
 if (C.X_URL) $("xLink").href = C.X_URL; else $("xLink").style.display = "none";
 if (C.CA) { $("caTxt").textContent = "$JEWPAD " + short(C.CA); $("buyJp").href = "https://pump.fun/coin/" + C.CA; } else $("buyJp").style.display = "none";
 $("caPill").onclick = async () => { if (!C.CA) return toast("$JEWPAD CA drops soon"); try { await navigator.clipboard.writeText(C.CA); toast("$JEWPAD CA copied"); } catch (e) { toast(C.CA); } };
