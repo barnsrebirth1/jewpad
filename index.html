@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:image" content="https://jewpad.live/assets/icon.png">
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script src="companies.js?v=2"></script>
 <style>
 @font-face { font-family: Inter; src: url(assets/fonts/inter-var.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -356,7 +356,7 @@ details[open] summary { margin-bottom: 12px; }
         <div>
           <div class="panel" style="position:sticky;top:84px">
             <div class="pvc"><img id="pvImg" alt=""><div style="min-width:0"><b id="pvName">Your coin</b><div class="s" id="pvSym">$TICKER</div><div id="pvStock" style="margin-top:6px"></div><p id="pvDesc"></p></div></div>
-            <div class="f" style="margin-top:18px"><label for="fBuy">Dev buy (SOL)</label><input id="fBuy" type="number" min="0" step="0.01" value="0.1"><span class="hint">Tokens you buy at launch, before anyone else.</span></div>
+            <div class="f" style="margin-top:18px"><label for="fBuy">Dev buy in SOL (optional)</label><input id="fBuy" type="number" min="0" step="0.01" value="0" placeholder="0"><span class="hint">Buy some of your own coin at launch, before anyone else. Leave at 0 to skip.</span></div>
             <div class="bill" id="cost"></div>
             <label class="agree"><input type="checkbox" id="fAgree"><span>I understand this is a meme coin. It isn't connected to any company, gives no shares or ownership, and memecoins are very risky.</span></label>
             <button class="btn pri" id="launchBtn">Connect wallet to launch</button>
@@ -372,7 +372,7 @@ details[open] summary { margin-bottom: 12px; }
       <div class="about">
         <div class="fly">
           <h1>The dev keeps nothing. Tzedakah, on-chain.</h1>
-          <p>Every $JEWPAD trade earns creator fees. All of them go to holders: every 10 minutes they're paid out in SOL to every wallet holding at least 0.2% of the supply, split by bag size. And every launch on JewPad pays a <span id="feeTxt">0.05</span> SOL fee that buys $JEWPAD and burns all of it.</p>
+          <p>Every $JEWPAD trade earns creator fees. All of them go to holders: every 10 minutes they're paid out in SOL to every wallet holding at least 0.2% of the supply, split by bag size. And every launch on JewPad pays a <span id="feeTxt">0.02</span> SOL fee that buys $JEWPAD and burns all of it.</p>
           <div class="figs">
             <div class="stat"><span>Next holder payout</span><b id="fNext">10:00</b></div>
             <div class="stat"><span>Last payout</span><b id="fLast" style="font-size:16px">Starts once $JEWPAD is live</b></div>
@@ -394,7 +394,7 @@ details[open] summary { margin-bottom: 12px; }
           <li>Coins on JewPad are meme coins. They aren't made, endorsed or approved by any company, and they don't represent shares, ownership or any claim on a company.</li>
           <li>Stock charts are shown for reference only, from TradingView.</li>
           <li>Your coin is a normal pump.fun coin. You're its creator and earn its pump.fun creator fees.</li>
-          <li>JewPad fee: <span id="feeTxt2">0.05</span> SOL per launch, shown before you sign. All of it buys $JEWPAD and burns it.</li>
+          <li>JewPad fee: <span id="feeTxt2">0.02</span> SOL per launch, shown before you sign. All of it buys $JEWPAD and burns it.</li>
           <li>We never hold your funds or see your keys. You sign in your own wallet.</li>
           <li>Memecoins are extremely risky. Most go to zero. Never use money you can't afford to lose.</li>
         </ul>
@@ -557,7 +557,7 @@ $("fBuy").addEventListener("input", cost);
 $("fAgree").onchange = updLaunchBtn;
 function cost() {
   const buy = Math.max(0, +$("fBuy").value || 0), fee = C.FEE_WALLET ? C.FEE_SOL : 0;
-  const rows = [["Dev buy", buy.toFixed(3) + " SOL"], ["PumpPortal fee, 0.5% of dev buy", (buy * .005).toFixed(4) + " SOL"], ["Network and rent, roughly", "0.025 SOL"], ["JewPad fee, buys and burns $JEWPAD", fee ? fee.toFixed(3) + " SOL" : "free in beta"], ["You pay about", (buy * 1.005 + .025 + fee).toFixed(3) + " SOL"]];
+  const rows = [...(buy > 0 ? [["Dev buy", buy.toFixed(3) + " SOL"], ["PumpPortal fee, 0.5% of dev buy", (buy * .005).toFixed(4) + " SOL"]] : []), ["Solana network and rent, roughly", "0.02 SOL"], ["JewPad fee, buys and burns $JEWPAD", fee ? fee.toFixed(3) + " SOL" : "free in beta"], ["You pay about", (buy * 1.005 + .02 + fee).toFixed(3) + " SOL"]];
   $("cost").innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("");
 }
 function updLaunchBtn() {
